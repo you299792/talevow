@@ -1,29 +1,8 @@
-import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react'
+import { useEffect, useReducer, type ReactNode } from 'react'
 import { SEED_UNIVERSE } from '../data/seedUniverse'
-import type { CanonEntity, FindingStatus, Universe } from '../types/studio'
+import { StudioContext, type StudioAction, type StudioState } from './studioStore'
 
 const STORAGE_KEY = 'talevow_studio_demo_v1'
-
-interface StudioState {
-  universe: Universe
-  activeSceneId: string
-  selectedEntityId: string | null
-  highlightedSnippet: string | null
-}
-
-type StudioAction =
-  | { type: 'SELECT_SCENE'; sceneId: string }
-  | { type: 'UPDATE_SCENE_CONTENT'; sceneId: string; contentHtml: string }
-  | { type: 'LINK_ENTITY_TO_SCENE'; sceneId: string; entityId: string }
-  | { type: 'CREATE_AND_LINK_ENTITY'; sceneId: string; entity: CanonEntity }
-  | {
-      type: 'RESOLVE_FINDING'
-      findingId: string
-      resolution: Exclude<FindingStatus, 'open'>
-    }
-  | { type: 'SELECT_ENTITY'; entityId: string | null }
-  | { type: 'LOCATE_SNIPPET'; snippet: string | null }
-  | { type: 'RESET_DEMO' }
 
 function getInitialState(): StudioState {
   const defaultState: StudioState = {
@@ -181,13 +160,6 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
   }
 }
 
-interface StudioContextValue {
-  state: StudioState
-  dispatch: React.Dispatch<StudioAction>
-}
-
-const StudioContext = createContext<StudioContextValue | null>(null)
-
 export function StudioProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(studioReducer, undefined, getInitialState)
 
@@ -206,16 +178,4 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, [state.universe, state.activeSceneId])
 
   return <StudioContext.Provider value={{ state, dispatch }}>{children}</StudioContext.Provider>
-}
-
-export function useStudio() {
-  const ctx = useContext(StudioContext)
-  if (!ctx) throw new Error('useStudio must be used inside StudioProvider')
-  return ctx
-}
-
-export function countWordsFromHtml(html: string): number {
-  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-  if (!text) return 0
-  return text.split(' ').length
 }

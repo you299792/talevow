@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
-  BookOpen,
-  FileText,
   Maximize2,
   Minimize2,
   Moon,
-  Network,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -15,17 +12,18 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react'
-import { countWordsFromHtml, StudioProvider, useStudio } from './context/StudioContext'
+import { LeftSidebar } from './components/LeftSidebar'
+import { StudioProvider } from './context/StudioContext'
+import { useStudio } from './context/studioStore'
+import { countWordsFromHtml } from './utils/text'
 
 type RightTab = 'canon' | 'guardian'
-type NavModule = 'story' | 'graph' | 'codex'
 
 function StudioWorkspace() {
   const { state, dispatch } = useStudio()
   const [dark, setDark] = useState(false)
   const [leftOpen, setLeftOpen] = useState(true)
   const [rightOpen, setRightOpen] = useState(true)
-  const [activeModule, setActiveModule] = useState<NavModule>('story')
   const [rightTab, setRightTab] = useState<RightTab>('guardian')
 
   const isFocusMode = !leftOpen && !rightOpen
@@ -130,67 +128,7 @@ function StudioWorkspace() {
 
       {/* 3-Pane Workspace */}
       <div className="flex min-h-0 flex-1">
-        {/* Left Sidebar */}
-        {leftOpen && (
-          <aside className="flex w-68 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
-            {/* Minimal Module Rail */}
-            <nav className="flex w-12 shrink-0 flex-col items-center gap-2 border-r border-[var(--border-subtle)] py-3">
-              <button
-                type="button"
-                onClick={() => setActiveModule('story')}
-                className={`rounded-lg p-2 transition-colors ${
-                  activeModule === 'story'
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                }`}
-                title="Story Studio"
-              >
-                <FileText className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveModule('graph')}
-                className={`rounded-lg p-2 transition-colors ${
-                  activeModule === 'graph'
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                }`}
-                title="Relationship Graph (Next Phase)"
-              >
-                <Network className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveModule('codex')}
-                className={`rounded-lg p-2 transition-colors ${
-                  activeModule === 'codex'
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                }`}
-                title="Character & Lore Codex (Next Phase)"
-              >
-                <BookOpen className="h-4 w-4" />
-              </button>
-            </nav>
-
-            {/* Chapter & Scene Tree Placeholder (Step 3) */}
-            <div className="flex flex-1 flex-col overflow-y-auto p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                  Manuscript
-                </span>
-                <span className="text-[11px] text-[var(--text-muted)]">
-                  {state.universe.chapters.length} ch
-                </span>
-              </div>
-              <div className="rounded-lg border border-dashed border-[var(--border-subtle)] p-3 text-xs text-[var(--text-secondary)]">
-                Seeded {state.universe.chapters.length} chapters &amp;{' '}
-                {state.universe.entities.length} canon entities. Step 3 will render the interactive
-                chapter/scene tree here.
-              </div>
-            </div>
-          </aside>
-        )}
+        {leftOpen && <LeftSidebar />}
 
         {/* Center Canvas */}
         <main className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--bg-canvas)]">
