@@ -8,16 +8,13 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RotateCcw,
-  ShieldAlert,
-  Sparkles,
   Sun,
 } from 'lucide-react'
 import { LeftSidebar } from './components/LeftSidebar'
+import { RightDrawer, type RightTab } from './components/RightDrawer'
 import { StoryEditorCanvas } from './components/StoryEditorCanvas'
 import { StudioProvider } from './context/StudioContext'
 import { useStudio } from './context/studioStore'
-
-type RightTab = 'canon' | 'guardian'
 
 function StudioWorkspace() {
   const { state, dispatch } = useStudio()
@@ -41,14 +38,6 @@ function StudioWorkspace() {
       setRightOpen(false)
     }
   }
-
-  const activeChapter = state.universe.chapters.find((ch) =>
-    ch.scenes.some((sc) => sc.id === state.activeSceneId),
-  )
-  const activeScene = activeChapter?.scenes.find((sc) => sc.id === state.activeSceneId)
-  const openFindingsCount = state.universe.findings.filter(
-    (f) => f.sceneId === state.activeSceneId && f.status === 'open',
-  ).length
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -141,44 +130,7 @@ function StudioWorkspace() {
         />
 
         {/* Right Contextual Drawer */}
-        {rightOpen && (
-          <aside className="flex w-90 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
-            <div className="flex border-b border-[var(--border-subtle)] px-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setRightTab('canon')}
-                className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
-                  rightTab === 'canon'
-                    ? 'border-[var(--accent)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Scene Canon ({activeScene?.linkedEntityIds.length ?? 0})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab('guardian')}
-                className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
-                  rightTab === 'guardian'
-                    ? 'border-[var(--warn)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
-                }`}
-              >
-                <ShieldAlert className="h-3.5 w-3.5" />
-                <span>Guardian ({openFindingsCount})</span>
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-3">
-              <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-secondary)]">
-                {rightTab === 'canon'
-                  ? `Ready to display ${activeScene?.linkedEntityIds.length ?? 0} linked canon cards for this scene in Step 5.`
-                  : `Ready to display ${openFindingsCount} open Continuity Guardian finding(s) for this scene in Step 5.`}
-              </div>
-            </div>
-          </aside>
-        )}
+        {rightOpen && <RightDrawer rightTab={rightTab} setRightTab={setRightTab} />}
       </div>
     </div>
   )
