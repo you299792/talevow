@@ -13,9 +13,9 @@ import {
   Sun,
 } from 'lucide-react'
 import { LeftSidebar } from './components/LeftSidebar'
+import { StoryEditorCanvas } from './components/StoryEditorCanvas'
 import { StudioProvider } from './context/StudioContext'
 import { useStudio } from './context/studioStore'
-import { countWordsFromHtml } from './utils/text'
 
 type RightTab = 'canon' | 'guardian'
 
@@ -131,33 +131,14 @@ function StudioWorkspace() {
         {leftOpen && <LeftSidebar />}
 
         {/* Center Canvas */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--bg-canvas)]">
-          <div className="mx-auto flex w-full max-w-[68ch] flex-1 flex-col px-8 py-12">
-            <div className="mb-6 border-b border-[var(--border-subtle)] pb-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium tracking-wide text-[var(--text-muted)] uppercase">
-                  Chapter {activeChapter?.number} · {activeChapter?.title}
-                </p>
-                {activeScene && (
-                  <span className="text-xs text-[var(--text-muted)]">
-                    {countWordsFromHtml(activeScene.contentHtml)} words
-                  </span>
-                )}
-              </div>
-              <h1 className="font-prose mt-1 text-3xl font-medium tracking-tight text-[var(--text-primary)]">
-                {activeScene?.title ?? 'No scene selected'}
-              </h1>
-            </div>
-
-            <div className="font-prose space-y-4 text-lg leading-relaxed text-[var(--text-secondary)]">
-              <p>
-                Pre-seeded scene data is loaded ({activeScene?.linkedEntityIds.length ?? 0} linked
-                canon entities, {openFindingsCount} open continuity warnings). Step 4 will mount
-                the interactive Tiptap editor here.
-              </p>
-            </div>
-          </div>
-        </main>
+        <StoryEditorCanvas
+          key={state.activeSceneId}
+          onInspectEntity={(entityId) => {
+            dispatch({ type: 'SELECT_ENTITY', entityId })
+            setRightTab('canon')
+            setRightOpen(true)
+          }}
+        />
 
         {/* Right Contextual Drawer */}
         {rightOpen && (
