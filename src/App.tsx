@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Sun,
 } from 'lucide-react'
+import { CharacterCodexView } from './components/CharacterCodexView'
 import { LeftSidebar } from './components/LeftSidebar'
 import { RelationshipGraphView } from './components/RelationshipGraphView'
 import { RightDrawer, type RightTab } from './components/RightDrawer'
@@ -158,19 +159,7 @@ function StudioWorkspace() {
 
         {state.activeModule === 'graph' && <RelationshipGraphView />}
 
-        {state.activeModule === 'codex' && (
-          <main className="flex flex-1 items-center justify-center bg-[var(--bg-canvas)] p-8">
-            <div className="max-w-md rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 text-center">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                Character Codex (Step 4)
-              </p>
-              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                Character profile, traits, appearances, and live Alive / Deceased / Missing status
-                dropdown will mount here next.
-              </p>
-            </div>
-          </main>
-        )}
+        {state.activeModule === 'codex' && <CharacterCodexView />}
       </div>
     </div>
   )
