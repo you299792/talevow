@@ -11,8 +11,6 @@ import { useStudio } from '../context/studioStore'
 import type { SceneStatus } from '../types/studio'
 import { countWordsFromHtml } from '../utils/text'
 
-type NavModule = 'story' | 'graph' | 'codex'
-
 const STATUS_BADGE: Record<SceneStatus, { label: string; className: string }> = {
   revised: {
     label: 'Revised',
@@ -30,8 +28,8 @@ const STATUS_BADGE: Record<SceneStatus, { label: string; className: string }> = 
 
 export function LeftSidebar() {
   const { state, dispatch } = useStudio()
-  const [activeModule, setActiveModule] = useState<NavModule>('story')
   const [collapsedChapters, setCollapsedChapters] = useState<Record<string, boolean>>({})
+  const activeModule = state.activeModule
 
   const toggleChapter = (chapterId: string) => {
     setCollapsedChapters((prev) => ({
@@ -47,12 +45,16 @@ export function LeftSidebar() {
   )
 
   return (
-    <aside className="flex w-72 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
+    <aside
+      className={`flex shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)] ${
+        activeModule === 'story' ? 'w-72' : 'w-12'
+      }`}
+    >
       {/* Minimal Module Rail */}
       <nav className="flex w-12 shrink-0 flex-col items-center gap-2 border-r border-[var(--border-subtle)] py-3">
         <button
           type="button"
-          onClick={() => setActiveModule('story')}
+          onClick={() => dispatch({ type: 'SET_MODULE', module: 'story' })}
           className={`rounded-lg p-2 transition-colors ${
             activeModule === 'story'
               ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
@@ -64,7 +66,7 @@ export function LeftSidebar() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveModule('graph')}
+          onClick={() => dispatch({ type: 'SET_MODULE', module: 'graph' })}
           className={`rounded-lg p-2 transition-colors ${
             activeModule === 'graph'
               ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
@@ -76,7 +78,7 @@ export function LeftSidebar() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveModule('codex')}
+          onClick={() => dispatch({ type: 'SET_MODULE', module: 'codex' })}
           className={`rounded-lg p-2 transition-colors ${
             activeModule === 'codex'
               ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
@@ -88,8 +90,8 @@ export function LeftSidebar() {
         </button>
       </nav>
 
-      {/* Module Content */}
-      {activeModule === 'story' ? (
+      {/* Manuscript Tree (Story Studio only) */}
+      {activeModule === 'story' && (
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center justify-between px-3 pt-3 pb-2">
             <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
@@ -185,26 +187,6 @@ export function LeftSidebar() {
           <div className="border-t border-[var(--border-subtle)] px-3 py-2 text-[11px] text-[var(--text-muted)]">
             Total draft: {totalWords.toLocaleString()} words
           </div>
-        </div>
-      ) : (
-        <div className="flex flex-1 flex-col justify-between p-3">
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-              {activeModule === 'graph' ? 'Relationship Graph' : 'Character & Lore Codex'}
-            </p>
-            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              {activeModule === 'graph'
-                ? `React Flow relationship canvas will visualize all ${state.universe.entities.length} entities and secret alliances in the next milestone.`
-                : `Full searchable Codex for ${state.universe.entities.length} characters, locations, and world rules will live here. For now, inspect linked entities in the right Scene Canon drawer.`}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveModule('story')}
-            className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] ring-1 ring-[var(--border-subtle)] transition-colors hover:bg-[var(--bg-hover)]"
-          >
-            Back to Manuscript
-          </button>
         </div>
       )}
     </aside>

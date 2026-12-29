@@ -1,3 +1,5 @@
+export type NavModule = 'story' | 'graph' | 'codex'
+
 export type EntityType = 'character' | 'location' | 'rule'
 
 export type CharacterStatus = 'alive' | 'deceased' | 'missing'

@@ -21,7 +21,9 @@ function extractSentenceForName(html: string, name: string): string {
 function getInitialState(): StudioState {
   const defaultState: StudioState = {
     universe: SEED_UNIVERSE,
+    activeModule: 'story',
     activeSceneId: 'sc-12-1',
+    codexEntityId: 'ent-marek',
     selectedEntityId: null,
     highlightedSnippet: null,
   }
@@ -33,7 +35,9 @@ function getInitialState(): StudioState {
     if (parsed.universe && parsed.activeSceneId && Array.isArray(parsed.universe.relationships)) {
       return {
         universe: parsed.universe,
+        activeModule: parsed.activeModule ?? 'story',
         activeSceneId: parsed.activeSceneId,
+        codexEntityId: parsed.codexEntityId ?? 'ent-marek',
         selectedEntityId: null,
         highlightedSnippet: null,
       }
@@ -47,6 +51,25 @@ function getInitialState(): StudioState {
 
 function studioReducer(state: StudioState, action: StudioAction): StudioState {
   switch (action.type) {
+    case 'SET_MODULE':
+      return { ...state, activeModule: action.module }
+
+    case 'OPEN_IN_CODEX':
+      return {
+        ...state,
+        activeModule: 'codex',
+        codexEntityId: action.entityId,
+      }
+
+    case 'OPEN_SCENE_IN_STORY':
+      return {
+        ...state,
+        activeModule: 'story',
+        activeSceneId: action.sceneId,
+        selectedEntityId: null,
+        highlightedSnippet: null,
+      }
+
     case 'SELECT_SCENE':
       return {
         ...state,
@@ -235,7 +258,9 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
       localStorage.removeItem(STORAGE_KEY)
       return {
         universe: SEED_UNIVERSE,
+        activeModule: 'story',
         activeSceneId: 'sc-12-1',
+        codexEntityId: 'ent-marek',
         selectedEntityId: null,
         highlightedSnippet: null,
       }

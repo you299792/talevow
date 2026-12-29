@@ -76,8 +76,13 @@ function StudioWorkspace() {
             <span className="text-xs font-medium text-[var(--text-primary)]">
               {state.universe.title}
             </span>
-            <span className="hidden rounded bg-[var(--bg-hover)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] sm:inline-block">
-              {state.universe.genre}
+            <span className="text-xs text-[var(--text-muted)]">/</span>
+            <span className="text-xs text-[var(--text-secondary)]">
+              {state.activeModule === 'story'
+                ? 'Story Studio'
+                : state.activeModule === 'graph'
+                  ? 'Relationship Graph'
+                  : 'Character Codex'}
             </span>
           </div>
         </div>
@@ -132,22 +137,51 @@ function StudioWorkspace() {
         </div>
       </header>
 
-      {/* 3-Pane Workspace */}
+      {/* Main Workspace */}
       <div className="flex min-h-0 flex-1">
-        {leftOpen && <LeftSidebar />}
+        {(leftOpen || state.activeModule !== 'story') && <LeftSidebar />}
 
-        {/* Center Canvas */}
-        <StoryEditorCanvas
-          key={state.activeSceneId}
-          onInspectEntity={(entityId) => {
-            dispatch({ type: 'SELECT_ENTITY', entityId })
-            setRightTab('canon')
-            setRightOpen(true)
-          }}
-        />
+        {state.activeModule === 'story' && (
+          <>
+            <StoryEditorCanvas
+              key={state.activeSceneId}
+              onInspectEntity={(entityId) => {
+                dispatch({ type: 'SELECT_ENTITY', entityId })
+                setRightTab('canon')
+                setRightOpen(true)
+              }}
+            />
+            {rightOpen && <RightDrawer rightTab={rightTab} setRightTab={setRightTab} />}
+          </>
+        )}
 
-        {/* Right Contextual Drawer */}
-        {rightOpen && <RightDrawer rightTab={rightTab} setRightTab={setRightTab} />}
+        {state.activeModule === 'graph' && (
+          <main className="flex flex-1 items-center justify-center bg-[var(--bg-canvas)] p-8">
+            <div className="max-w-md rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 text-center">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Relationship Graph (Step 3)
+              </p>
+              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                Interactive React Flow canvas for {state.universe.relationships.length}{' '}
+                relationships will mount here next.
+              </p>
+            </div>
+          </main>
+        )}
+
+        {state.activeModule === 'codex' && (
+          <main className="flex flex-1 items-center justify-center bg-[var(--bg-canvas)] p-8">
+            <div className="max-w-md rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 text-center">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Character Codex (Step 4)
+              </p>
+              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                Character profile, traits, appearances, and live Alive / Deceased / Missing status
+                dropdown will mount here next.
+              </p>
+            </div>
+          </main>
+        )}
       </div>
     </div>
   )

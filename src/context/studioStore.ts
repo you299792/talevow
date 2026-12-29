@@ -3,17 +3,23 @@ import type {
   CanonEntity,
   CharacterStatus,
   FindingStatus,
+  NavModule,
   Universe,
 } from '../types/studio'
 
 export interface StudioState {
   universe: Universe
+  activeModule: NavModule
   activeSceneId: string
+  codexEntityId: string | null
   selectedEntityId: string | null
   highlightedSnippet: string | null
 }
 
 export type StudioAction =
+  | { type: 'SET_MODULE'; module: NavModule }
+  | { type: 'OPEN_IN_CODEX'; entityId: string }
+  | { type: 'OPEN_SCENE_IN_STORY'; sceneId: string }
   | { type: 'SELECT_SCENE'; sceneId: string }
   | { type: 'UPDATE_SCENE_CONTENT'; sceneId: string; contentHtml: string }
   | { type: 'LINK_ENTITY_TO_SCENE'; sceneId: string; entityId: string }
