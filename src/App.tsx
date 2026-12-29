@@ -11,6 +11,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { LeftSidebar } from './components/LeftSidebar'
+import { RelationshipGraphView } from './components/RelationshipGraphView'
 import { RightDrawer, type RightTab } from './components/RightDrawer'
 import { StoryEditorCanvas } from './components/StoryEditorCanvas'
 import { StudioProvider } from './context/StudioContext'
@@ -155,19 +156,7 @@ function StudioWorkspace() {
           </>
         )}
 
-        {state.activeModule === 'graph' && (
-          <main className="flex flex-1 items-center justify-center bg-[var(--bg-canvas)] p-8">
-            <div className="max-w-md rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 text-center">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                Relationship Graph (Step 3)
-              </p>
-              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                Interactive React Flow canvas for {state.universe.relationships.length}{' '}
-                relationships will mount here next.
-              </p>
-            </div>
-          </main>
-        )}
+        {state.activeModule === 'graph' && <RelationshipGraphView />}
 
         {state.activeModule === 'codex' && (
           <main className="flex flex-1 items-center justify-center bg-[var(--bg-canvas)] p-8">
