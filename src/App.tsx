@@ -10,15 +10,18 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
   Sun,
 } from 'lucide-react'
+import { countWordsFromHtml, StudioProvider, useStudio } from './context/StudioContext'
 
 type RightTab = 'canon' | 'guardian'
 type NavModule = 'story' | 'graph' | 'codex'
 
-export function App() {
+function StudioWorkspace() {
+  const { state, dispatch } = useStudio()
   const [dark, setDark] = useState(false)
   const [leftOpen, setLeftOpen] = useState(true)
   const [rightOpen, setRightOpen] = useState(true)
@@ -41,6 +44,14 @@ export function App() {
     }
   }
 
+  const activeChapter = state.universe.chapters.find((ch) =>
+    ch.scenes.some((sc) => sc.id === state.activeSceneId),
+  )
+  const activeScene = activeChapter?.scenes.find((sc) => sc.id === state.activeSceneId)
+  const openFindingsCount = state.universe.findings.filter(
+    (f) => f.sceneId === state.activeSceneId && f.status === 'open',
+  ).length
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Top Editorial Bar */}
@@ -58,13 +69,26 @@ export function App() {
           <div className="flex items-center gap-2 pl-1">
             <span className="text-sm font-semibold tracking-tight">Talevow</span>
             <span className="text-xs text-[var(--text-muted)]">/</span>
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Story Studio
+            <span className="text-xs font-medium text-[var(--text-primary)]">
+              {state.universe.title}
+            </span>
+            <span className="hidden rounded bg-[var(--bg-hover)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] sm:inline-block">
+              {state.universe.genre}
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => dispatch({ type: 'RESET_DEMO' })}
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            title="Reset sample universe to original seeded state"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Reset Demo</span>
+          </button>
+
           <button
             type="button"
             onClick={toggleFocusMode}
@@ -149,16 +173,20 @@ export function App() {
               </button>
             </nav>
 
-            {/* Chapter & Scene Tree Placeholder (Step 2 & 3) */}
+            {/* Chapter & Scene Tree Placeholder (Step 3) */}
             <div className="flex flex-1 flex-col overflow-y-auto p-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                   Manuscript
                 </span>
-                <span className="text-[11px] text-[var(--text-muted)]">Step 2/3</span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  {state.universe.chapters.length} ch
+                </span>
               </div>
               <div className="rounded-lg border border-dashed border-[var(--border-subtle)] p-3 text-xs text-[var(--text-secondary)]">
-                Chapter &amp; scene tree will load here from the pre-seeded universe.
+                Seeded {state.universe.chapters.length} chapters &amp;{' '}
+                {state.universe.entities.length} canon entities. Step 3 will render the interactive
+                chapter/scene tree here.
               </div>
             </div>
           </aside>
@@ -168,19 +196,26 @@ export function App() {
         <main className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--bg-canvas)]">
           <div className="mx-auto flex w-full max-w-[68ch] flex-1 flex-col px-8 py-12">
             <div className="mb-6 border-b border-[var(--border-subtle)] pb-4">
-              <p className="text-xs font-medium tracking-wide text-[var(--text-muted)] uppercase">
-                Editorial Canvas
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium tracking-wide text-[var(--text-muted)] uppercase">
+                  Chapter {activeChapter?.number} · {activeChapter?.title}
+                </p>
+                {activeScene && (
+                  <span className="text-xs text-[var(--text-muted)]">
+                    {countWordsFromHtml(activeScene.contentHtml)} words
+                  </span>
+                )}
+              </div>
               <h1 className="font-prose mt-1 text-3xl font-medium tracking-tight text-[var(--text-primary)]">
-                Story Studio Shell Ready
+                {activeScene?.title ?? 'No scene selected'}
               </h1>
             </div>
 
             <div className="font-prose space-y-4 text-lg leading-relaxed text-[var(--text-secondary)]">
               <p>
-                This distraction-free prose column is configured for Step 1. In Step 4, the
-                Tiptap editor, subtle canon mention underlines, entity preview popovers, and
-                highlight-to-capture will live right here.
+                Pre-seeded scene data is loaded ({activeScene?.linkedEntityIds.length ?? 0} linked
+                canon entities, {openFindingsCount} open continuity warnings). Step 4 will mount
+                the interactive Tiptap editor here.
               </p>
             </div>
           </div>
@@ -200,7 +235,7 @@ export function App() {
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Scene Canon</span>
+                <span>Scene Canon ({activeScene?.linkedEntityIds.length ?? 0})</span>
               </button>
               <button
                 type="button"
@@ -212,21 +247,29 @@ export function App() {
                 }`}
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
-                <span>Continuity Guardian</span>
+                <span>Guardian ({openFindingsCount})</span>
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-3">
               <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-secondary)]">
                 {rightTab === 'canon'
-                  ? 'Linked characters, locations, and world rules for the active scene will appear here (Step 5).'
-                  : 'Continuity Guardian warning cards with side-by-side diffs and Accept / Dismiss / Mark Intentional actions will appear here (Step 5).'}
+                  ? `Ready to display ${activeScene?.linkedEntityIds.length ?? 0} linked canon cards for this scene in Step 5.`
+                  : `Ready to display ${openFindingsCount} open Continuity Guardian finding(s) for this scene in Step 5.`}
               </div>
             </div>
           </aside>
         )}
       </div>
     </div>
+  )
+}
+
+export function App() {
+  return (
+    <StudioProvider>
+      <StudioWorkspace />
+    </StudioProvider>
   )
 }
 

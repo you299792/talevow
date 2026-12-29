@@ -1,0 +1,53 @@
+export type EntityType = 'character' | 'location' | 'rule'
+
+export type SceneStatus = 'draft' | 'revised' | 'flagged'
+
+export type FindingStatus = 'open' | 'accepted' | 'dismissed' | 'intentional'
+
+export interface CanonEntity {
+  id: string
+  name: string
+  type: EntityType
+  summary: string
+  statusBadge?: string
+  establishedIn?: string
+}
+
+export interface ContinuityFinding {
+  id: string
+  sceneId: string
+  category: string
+  severity: 'high' | 'medium'
+  title: string
+  description: string
+  citations: string[]
+  targetSnippet: string
+  proposedReplacement: string
+  status: FindingStatus
+}
+
+export interface Scene {
+  id: string
+  chapterId: string
+  title: string
+  summary: string
+  status: SceneStatus
+  contentHtml: string
+  linkedEntityIds: string[]
+}
+
+export interface Chapter {
+  id: string
+  number: number
+  title: string
+  scenes: Scene[]
+}
+
+export interface Universe {
+  id: string
+  title: string
+  genre: string
+  chapters: Chapter[]
+  entities: CanonEntity[]
+  findings: ContinuityFinding[]
+}
