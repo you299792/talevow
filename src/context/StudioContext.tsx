@@ -1,8 +1,22 @@
 import { useEffect, useReducer, type ReactNode } from 'react'
 import { SEED_UNIVERSE } from '../data/seedUniverse'
+import type { CharacterStatus, ContinuityFinding, SceneStatus } from '../types/studio'
 import { StudioContext, type StudioAction, type StudioState } from './studioStore'
 
 const STORAGE_KEY = 'talevow_studio_demo_v1'
+
+const STATUS_LABELS: Record<CharacterStatus, string> = {
+  alive: 'Alive',
+  deceased: 'Deceased',
+  missing: 'Missing',
+}
+
+function extractSentenceForName(html: string, name: string): string {
+  const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  const sentences = plain.split(/(?<=[.!?])\s+/)
+  const match = sentences.find((s) => s.toLowerCase().includes(name.toLowerCase()))
+  return match ?? sentences[0] ?? plain.slice(0, 120)
+}
 
 function getInitialState(): StudioState {
   const defaultState: StudioState = {
@@ -16,7 +30,7 @@ function getInitialState(): StudioState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return defaultState
     const parsed = JSON.parse(raw) as Partial<StudioState>
-    if (parsed.universe && parsed.activeSceneId) {
+    if (parsed.universe && parsed.activeSceneId && Array.isArray(parsed.universe.relationships)) {
       return {
         universe: parsed.universe,
         activeSceneId: parsed.activeSceneId,
@@ -140,6 +154,74 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
         ...state,
         universe: { ...state.universe, findings, chapters },
         highlightedSnippet: null,
+      }
+    }
+
+    case 'UPDATE_CHARACTER_STATUS': {
+      const targetEntity = state.universe.entities.find((e) => e.id === action.entityId)
+      if (!targetEntity) return state
+
+      const entities = state.universe.entities.map((e) =>
+        e.id === action.entityId
+          ? {
+              ...e,
+              characterStatus: action.status,
+              statusBadge: STATUS_LABELS[action.status],
+            }
+          : e,
+      )
+
+      const prefix = `dyn-deceased-${action.entityId}-`
+      let findings = state.universe.findings.filter((f) => !f.id.startsWith(prefix))
+
+      if (action.status === 'deceased') {
+        const addedFindings: ContinuityFinding[] = []
+        for (const ch of state.universe.chapters) {
+          for (const sc of ch.scenes) {
+            const isLinked = sc.linkedEntityIds.includes(action.entityId)
+            if (!isLinked) continue
+
+            const alreadyFlaggedForEntity = findings.some(
+              (f) =>
+                f.sceneId === sc.id &&
+                f.status === 'open' &&
+                f.title.toLowerCase().includes(targetEntity.name.toLowerCase()),
+            )
+            if (alreadyFlaggedForEntity) continue
+
+            const snippet = extractSentenceForName(sc.contentHtml, targetEntity.name)
+            addedFindings.push({
+              id: `${prefix}${sc.id}`,
+              sceneId: sc.id,
+              category: 'Character Continuity',
+              severity: 'high',
+              title: `${targetEntity.name} is marked Deceased, but appears in Chapter ${ch.number}`,
+              description: `Codex status for ${targetEntity.name} was updated to Deceased, yet they are still active in "${sc.title}".`,
+              citations: [`Codex · ${targetEntity.name}`, `Ch. ${ch.number} · Sc. 1`],
+              targetSnippet: snippet,
+              proposedReplacement: `[Revise ${targetEntity.name}'s appearance in Chapter ${ch.number} to reflect their death.]`,
+              status: 'open',
+            })
+          }
+        }
+        findings = [...addedFindings, ...findings]
+      }
+
+      const chapters = state.universe.chapters.map((ch) => ({
+        ...ch,
+        scenes: ch.scenes.map((sc) => {
+          const hasOpen = findings.some((f) => f.sceneId === sc.id && f.status === 'open')
+          const nextStatus: SceneStatus = hasOpen ? 'flagged' : 'revised'
+          return {
+            ...sc,
+            status: nextStatus,
+          }
+        }),
+      }))
+
+      return {
+        ...state,
+        universe: { ...state.universe, entities, findings, chapters },
       }
     }
 

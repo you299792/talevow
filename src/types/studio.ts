@@ -1,5 +1,9 @@
 export type EntityType = 'character' | 'location' | 'rule'
 
+export type CharacterStatus = 'alive' | 'deceased' | 'missing'
+
+export type RelationshipVisibility = 'public' | 'secret'
+
 export type SceneStatus = 'draft' | 'revised' | 'flagged'
 
 export type FindingStatus = 'open' | 'accepted' | 'dismissed' | 'intentional'
@@ -10,7 +14,18 @@ export interface CanonEntity {
   type: EntityType
   summary: string
   statusBadge?: string
+  characterStatus?: CharacterStatus
+  traits?: string[]
   establishedIn?: string
+}
+
+export interface CanonRelationship {
+  id: string
+  sourceId: string
+  targetId: string
+  label: string
+  visibility: RelationshipVisibility
+  notes?: string
 }
 
 export interface ContinuityFinding {
@@ -49,5 +64,6 @@ export interface Universe {
   genre: string
   chapters: Chapter[]
   entities: CanonEntity[]
+  relationships: CanonRelationship[]
   findings: ContinuityFinding[]
 }

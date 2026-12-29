@@ -1,5 +1,10 @@
 import { createContext, useContext, type Dispatch } from 'react'
-import type { CanonEntity, FindingStatus, Universe } from '../types/studio'
+import type {
+  CanonEntity,
+  CharacterStatus,
+  FindingStatus,
+  Universe,
+} from '../types/studio'
 
 export interface StudioState {
   universe: Universe
@@ -13,6 +18,11 @@ export type StudioAction =
   | { type: 'UPDATE_SCENE_CONTENT'; sceneId: string; contentHtml: string }
   | { type: 'LINK_ENTITY_TO_SCENE'; sceneId: string; entityId: string }
   | { type: 'CREATE_AND_LINK_ENTITY'; sceneId: string; entity: CanonEntity }
+  | {
+      type: 'UPDATE_CHARACTER_STATUS'
+      entityId: string
+      status: CharacterStatus
+    }
   | {
       type: 'RESOLVE_FINDING'
       findingId: string
