@@ -29,6 +29,23 @@ function StudioWorkspace() {
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault()
+        if (!leftOpen && !rightOpen) {
+          setLeftOpen(true)
+          setRightOpen(true)
+        } else {
+          setLeftOpen(false)
+          setRightOpen(false)
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [leftOpen, rightOpen])
+
   const toggleFocusMode = () => {
     if (isFocusMode) {
       setLeftOpen(true)
@@ -80,7 +97,7 @@ function StudioWorkspace() {
             type="button"
             onClick={toggleFocusMode}
             className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-            title="Toggle Focus Mode"
+            title="Toggle Focus Mode (Ctrl+\)"
           >
             {isFocusMode ? (
               <>
