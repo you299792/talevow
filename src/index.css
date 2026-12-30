@@ -103,3 +103,33 @@ body,
 .canon-mention:hover {
   background-color: var(--accent-soft);
 }
+
+/* React Flow Editorial Chrome Overrides */
+.react-flow__controls {
+  box-shadow: none !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-secondary) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  fill: currentColor !important;
+}
+
+.react-flow__controls-button:hover {
+  background-color: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-size: 10px !important;
+}
