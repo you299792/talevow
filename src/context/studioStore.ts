@@ -27,6 +27,15 @@ export type StudioAction =
   | { type: 'LINK_ENTITY_TO_SCENE'; sceneId: string; entityId: string }
   | { type: 'CREATE_AND_LINK_ENTITY'; sceneId: string; entity: CanonEntity }
   | { type: 'CREATE_CHARACTER'; entity: CanonEntity }
+  | { type: 'CREATE_VOLUME'; title?: string }
+  | { type: 'CREATE_CHAPTER'; volumeId: string; title?: string }
+  | { type: 'CREATE_SCENE'; chapterId: string; title?: string }
+  | { type: 'RENAME_VOLUME'; volumeId: string; title: string }
+  | { type: 'RENAME_CHAPTER'; chapterId: string; title: string }
+  | { type: 'RENAME_SCENE'; sceneId: string; title: string }
+  | { type: 'DELETE_VOLUME'; volumeId: string }
+  | { type: 'DELETE_CHAPTER'; chapterId: string }
+  | { type: 'DELETE_SCENE'; sceneId: string }
   | { type: 'CREATE_RELATIONSHIP'; relationship: CanonRelationship }
   | {
       type: 'UPDATE_RELATIONSHIP'

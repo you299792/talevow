@@ -60,11 +60,18 @@ export interface Chapter {
   scenes: Scene[]
 }
 
+export interface Volume {
+  id: string
+  number: number
+  title: string
+  chapters: Chapter[]
+}
+
 export interface Universe {
   id: string
   title: string
   genre: string
-  chapters: Chapter[]
+  volumes: Volume[]
   entities: CanonEntity[]
   relationships: CanonRelationship[]
   findings: ContinuityFinding[]

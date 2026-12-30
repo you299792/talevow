@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useStudio } from '../context/studioStore'
 import type { CanonEntity, CharacterStatus } from '../types/studio'
+import { getAllChapters } from '../utils/chapters'
 import { countWordsFromHtml } from '../utils/text'
 
 const STATUS_STYLE: Record<CharacterStatus, { dot: string; label: string; pill: string }> = {
@@ -66,12 +67,12 @@ export function CharacterCodexScreen() {
 
   const appearances = useMemo(() => {
     if (!activeCharacter) return []
-    return state.universe.chapters.flatMap((ch) =>
+    return getAllChapters(state.universe).flatMap((ch) =>
       ch.scenes
         .filter((sc) => sc.linkedEntityIds.includes(activeCharacter.id))
         .map((sc) => ({ chapter: ch, scene: sc })),
     )
-  }, [state.universe.chapters, activeCharacter])
+  }, [state.universe, activeCharacter])
 
   const openCharacterFindings = useMemo(() => {
     if (!activeCharacter) return []

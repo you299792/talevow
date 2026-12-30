@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useStudio } from '../context/studioStore'
 import type { CanonEntity, ContinuityFinding, EntityType } from '../types/studio'
+import { findChapterForScene } from '../utils/chapters'
 
 export type RightTab = 'canon' | 'guardian'
 
@@ -39,9 +40,7 @@ const RESOLUTION_BADGE: Record<Exclude<ContinuityFinding['status'], 'open'>, str
 export function RightDrawer({ rightTab, setRightTab }: RightDrawerProps) {
   const { state, dispatch } = useStudio()
 
-  const activeChapter = state.universe.chapters.find((ch) =>
-    ch.scenes.some((sc) => sc.id === state.activeSceneId),
-  )
+  const activeChapter = findChapterForScene(state.universe, state.activeSceneId)
   const activeScene = activeChapter?.scenes.find((sc) => sc.id === state.activeSceneId)
 
   const sceneEntities: CanonEntity[] = activeScene

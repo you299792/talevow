@@ -7,6 +7,7 @@ import { useStudio } from '../context/studioStore'
 import { CanonMention } from '../extensions/CanonMention'
 import type { CanonEntity, EntityType } from '../types/studio'
 import { countWordsFromHtml } from '../utils/text'
+import { findChapterForScene } from '../utils/chapters'
 
 interface PopoverState {
   entity: CanonEntity
@@ -47,9 +48,7 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
   const [existingEntityId, setExistingEntityId] = useState('')
   const [saveLabel, setSaveLabel] = useState('Saved')
 
-  const activeChapter = state.universe.chapters.find((ch) =>
-    ch.scenes.some((sc) => sc.id === state.activeSceneId),
-  )
+  const activeChapter = findChapterForScene(state.universe, state.activeSceneId)
   const activeScene = activeChapter?.scenes.find((sc) => sc.id === state.activeSceneId)
 
   const activeSceneIdRef = useRef(state.activeSceneId)

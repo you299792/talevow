@@ -33,6 +33,7 @@ import type {
   EntityType,
   RelationshipVisibility,
 } from '../types/studio'
+import { getAllChapters } from '../utils/chapters'
 
 type VisibilityFilter = 'all' | 'public' | 'secret'
 type PositionMap = Record<string, { x: number; y: number }>
@@ -353,12 +354,12 @@ export function RelationshipGraphScreen() {
 
   const appearances = useMemo(() => {
     if (!selectedEntity) return []
-    return state.universe.chapters.flatMap((ch) =>
+    return getAllChapters(state.universe).flatMap((ch) =>
       ch.scenes
         .filter((sc) => sc.linkedEntityIds.includes(selectedEntity.id))
         .map((sc) => ({ chapterNumber: ch.number, scene: sc })),
     )
-  }, [state.universe.chapters, selectedEntity])
+  }, [state.universe, selectedEntity])
 
   const inspectorOpen = Boolean(connectDraft || selectedRelationship || selectedEntity)
 

@@ -137,11 +137,16 @@ export const SEED_UNIVERSE: Universe = {
       notes: 'Only Sera can unseal the lower reliquaries without triggering the Ash-Tithe.',
     },
   ],
-  chapters: [
+  volumes: [
     {
-      id: 'ch-1',
+      id: 'vol-1',
       number: 1,
-      title: 'The Salt-Glass Compact',
+      title: 'Volume I · The Salt-Glass Compact',
+      chapters: [
+        {
+          id: 'ch-1',
+          number: 1,
+          title: 'The Salt-Glass Compact',
       scenes: [
         {
           id: 'sc-1-1',
@@ -154,10 +159,10 @@ export const SEED_UNIVERSE: Universe = {
         },
       ],
     },
-    {
-      id: 'ch-8',
-      number: 8,
-      title: 'The Fall of Highgate',
+        {
+          id: 'ch-8',
+          number: 2,
+          title: 'The Fall of Highgate',
       scenes: [
         {
           id: 'sc-8-1',
@@ -170,10 +175,10 @@ export const SEED_UNIVERSE: Universe = {
         },
       ],
     },
-    {
-      id: 'ch-10',
-      number: 10,
-      title: 'The Ember Vault',
+        {
+          id: 'ch-10',
+          number: 3,
+          title: 'The Ember Vault',
       scenes: [
         {
           id: 'sc-10-1',
@@ -186,10 +191,10 @@ export const SEED_UNIVERSE: Universe = {
         },
       ],
     },
-    {
-      id: 'ch-12',
-      number: 12,
-      title: 'Ashes in the Council',
+        {
+          id: 'ch-12',
+          number: 4,
+          title: 'Ashes in the Council',
       scenes: [
         {
           id: 'sc-12-1',
@@ -201,6 +206,14 @@ export const SEED_UNIVERSE: Universe = {
           contentHtml: `<p>Rain drummed against the shuttered vents of the lower chamber. ${m('ent-sera', 'character', 'Sera Thorne')} laid the scorched ledger between the councilors, waiting for someone to challenge its seal.</p><p>Across the table, Lord Vaelen leaned forward into the candlelight and spoke with steady authority: "We march at dawn, or the salt-gates fall before winter."</p><p>${m('ent-marek', 'character', 'Captain Marek')} stared at the map, his jaw tight, as the room fell silent.</p>`,
         },
       ],
+    },
+      ],
+    },
+    {
+      id: 'vol-2',
+      number: 2,
+      title: 'Volume II',
+      chapters: [],
     },
   ],
   findings: [
