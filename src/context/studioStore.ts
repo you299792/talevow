@@ -24,6 +24,7 @@ export type StudioAction =
   | { type: 'UPDATE_SCENE_CONTENT'; sceneId: string; contentHtml: string }
   | { type: 'LINK_ENTITY_TO_SCENE'; sceneId: string; entityId: string }
   | { type: 'CREATE_AND_LINK_ENTITY'; sceneId: string; entity: CanonEntity }
+  | { type: 'CREATE_CHARACTER'; entity: CanonEntity }
   | {
       type: 'UPDATE_CHARACTER_STATUS'
       entityId: string

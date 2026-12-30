@@ -129,6 +129,16 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
       }
     }
 
+    case 'CREATE_CHARACTER':
+      return {
+        ...state,
+        universe: {
+          ...state.universe,
+          entities: [...state.universe.entities, action.entity],
+        },
+        codexEntityId: action.entity.id,
+      }
+
     case 'RESOLVE_FINDING': {
       const target = state.universe.findings.find((f) => f.id === action.findingId)
       if (!target) return state

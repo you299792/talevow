@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
   BookOpen,
   Network,
+  Plus,
   Search,
   ShieldAlert,
   User,
+  X,
 } from 'lucide-react'
 import { useStudio } from '../context/studioStore'
-import type { CharacterStatus } from '../types/studio'
+import type { CanonEntity, CharacterStatus } from '../types/studio'
 import { countWordsFromHtml } from '../utils/text'
 
 const STATUS_STYLE: Record<CharacterStatus, { dot: string; label: string; pill: string }> = {
@@ -32,6 +34,12 @@ const STATUS_STYLE: Record<CharacterStatus, { dot: string; label: string; pill: 
 export function CharacterCodexScreen() {
   const { state, dispatch } = useStudio()
   const [query, setQuery] = useState('')
+  const [isCreating, setIsCreating] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newStatus, setNewStatus] = useState<CharacterStatus>('alive')
+  const [newEstablishedIn, setNewEstablishedIn] = useState('')
+  const [newTraits, setNewTraits] = useState('')
+  const [newSummary, setNewSummary] = useState('')
 
   const characters = useMemo(
     () => state.universe.entities.filter((e) => e.type === 'character'),
@@ -74,16 +82,56 @@ export function CharacterCodexScreen() {
     )
   }, [state.universe.findings, activeCharacter])
 
+  const handleCreateCharacter = (e: FormEvent) => {
+    e.preventDefault()
+    const trimmedName = newName.trim()
+    if (!trimmedName) return
+
+    const traits = newTraits
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+
+    const entity: CanonEntity = {
+      id: `ent-${Date.now()}`,
+      name: trimmedName,
+      type: 'character',
+      characterStatus: newStatus,
+      statusBadge: STATUS_STYLE[newStatus].label,
+      establishedIn: newEstablishedIn.trim() || 'Draft',
+      traits: traits.length > 0 ? traits : undefined,
+      summary: newSummary.trim() || `${trimmedName} — added to the Character Codex.`,
+    }
+
+    dispatch({ type: 'CREATE_CHARACTER', entity })
+    setNewName('')
+    setNewStatus('alive')
+    setNewEstablishedIn('')
+    setNewTraits('')
+    setNewSummary('')
+    setIsCreating(false)
+  }
+
   return (
     <div className="flex min-h-0 flex-1 bg-[var(--bg-canvas)]">
       {/* Left Character List */}
       <aside className="flex w-72 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
         <div className="border-b border-[var(--border-subtle)] p-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-              Character Codex
-            </span>
-            <span className="text-[11px] text-[var(--text-muted)]">{characters.length}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                Character Codex
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)]">({characters.length})</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsCreating(true)}
+              className="inline-flex items-center gap-1 rounded-md bg-[var(--accent)] px-2 py-1 text-[11px] font-medium text-white transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-3 w-3" />
+              <span>New</span>
+            </button>
           </div>
           <div className="relative">
             <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -107,9 +155,12 @@ export function CharacterCodexScreen() {
               <button
                 key={char.id}
                 type="button"
-                onClick={() => dispatch({ type: 'OPEN_IN_CODEX', entityId: char.id })}
+                onClick={() => {
+                  setIsCreating(false)
+                  dispatch({ type: 'OPEN_IN_CODEX', entityId: char.id })
+                }}
                 className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
-                  isSelected
+                  !isCreating && isSelected
                     ? 'bg-[var(--bg-elevated)] shadow-xs ring-1 ring-[var(--border-subtle)]'
                     : 'hover:bg-[var(--bg-hover)]'
                 }`}
@@ -134,9 +185,139 @@ export function CharacterCodexScreen() {
         </div>
       </aside>
 
-      {/* Right Detail Sheet */}
+      {/* Right Detail Sheet / New Character Form */}
       <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        {!activeCharacter ? (
+        {isCreating ? (
+          <form
+            onSubmit={handleCreateCharacter}
+            className="mx-auto w-full max-w-2xl space-y-5 px-8 py-10"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+              <div>
+                <p className="text-xs font-medium tracking-wide text-[var(--text-muted)] uppercase">
+                  Character Codex
+                </p>
+                <h1 className="font-prose mt-1 text-3xl font-medium tracking-tight text-[var(--text-primary)]">
+                  New Character
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreating(false)}
+                className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                title="Cancel"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-char-name"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Character Name *
+                </label>
+                <input
+                  id="new-char-name"
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g., Lady Isolde"
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-char-status"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Initial Status
+                </label>
+                <select
+                  id="new-char-status"
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value as CharacterStatus)}
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                >
+                  <option value="alive">Alive</option>
+                  <option value="deceased">Deceased</option>
+                  <option value="missing">Missing</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-char-est"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Established In
+                </label>
+                <input
+                  id="new-char-est"
+                  type="text"
+                  value={newEstablishedIn}
+                  onChange={(e) => setNewEstablishedIn(e.target.value)}
+                  placeholder="e.g., Chapter 13"
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-char-traits"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Traits (comma-separated)
+                </label>
+                <input
+                  id="new-char-traits"
+                  type="text"
+                  value={newTraits}
+                  onChange={(e) => setNewTraits(e.target.value)}
+                  placeholder="e.g., Ruthless, Diplomat, Oath-breaker"
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="new-char-bio"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                Biography &amp; Canon Notes
+              </label>
+              <textarea
+                id="new-char-bio"
+                rows={4}
+                value={newSummary}
+                onChange={(e) => setNewSummary(e.target.value)}
+                placeholder="Role, motivations, secrets, or established canon facts..."
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+              <button
+                type="button"
+                onClick={() => setIsCreating(false)}
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+              >
+                Create Character
+              </button>
+            </div>
+          </form>
+        ) : !activeCharacter ? (
           <div className="flex flex-1 items-center justify-center text-sm text-[var(--text-muted)]">
             Select a character to inspect.
           </div>
