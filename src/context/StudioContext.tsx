@@ -139,6 +139,42 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
         codexEntityId: action.entity.id,
       }
 
+    case 'CREATE_RELATIONSHIP':
+      return {
+        ...state,
+        universe: {
+          ...state.universe,
+          relationships: [...state.universe.relationships, action.relationship],
+        },
+      }
+
+    case 'UPDATE_RELATIONSHIP':
+      return {
+        ...state,
+        universe: {
+          ...state.universe,
+          relationships: state.universe.relationships.map((r) =>
+            r.id === action.id
+              ? {
+                  ...r,
+                  label: action.label,
+                  visibility: action.visibility,
+                  notes: action.notes,
+                }
+              : r,
+          ),
+        },
+      }
+
+    case 'DELETE_RELATIONSHIP':
+      return {
+        ...state,
+        universe: {
+          ...state.universe,
+          relationships: state.universe.relationships.filter((r) => r.id !== action.id),
+        },
+      }
+
     case 'RESOLVE_FINDING': {
       const target = state.universe.findings.find((f) => f.id === action.findingId)
       if (!target) return state

@@ -1,9 +1,11 @@
 import { createContext, useContext, type Dispatch } from 'react'
 import type {
   CanonEntity,
+  CanonRelationship,
   CharacterStatus,
   FindingStatus,
   NavModule,
+  RelationshipVisibility,
   Universe,
 } from '../types/studio'
 
@@ -25,6 +27,15 @@ export type StudioAction =
   | { type: 'LINK_ENTITY_TO_SCENE'; sceneId: string; entityId: string }
   | { type: 'CREATE_AND_LINK_ENTITY'; sceneId: string; entity: CanonEntity }
   | { type: 'CREATE_CHARACTER'; entity: CanonEntity }
+  | { type: 'CREATE_RELATIONSHIP'; relationship: CanonRelationship }
+  | {
+      type: 'UPDATE_RELATIONSHIP'
+      id: string
+      label: string
+      visibility: RelationshipVisibility
+      notes?: string
+    }
+  | { type: 'DELETE_RELATIONSHIP'; id: string }
   | {
       type: 'UPDATE_CHARACTER_STATUS'
       entityId: string
