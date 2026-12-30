@@ -7,7 +7,7 @@ import { useStudio } from '../context/studioStore'
 import { CanonMention } from '../extensions/CanonMention'
 import type { CanonEntity, EntityType } from '../types/studio'
 import { countWordsFromHtml } from '../utils/text'
-import { findChapterForScene } from '../utils/chapters'
+import { findChapter } from '../utils/chapters'
 
 interface PopoverState {
   entity: CanonEntity
@@ -48,17 +48,16 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
   const [existingEntityId, setExistingEntityId] = useState('')
   const [saveLabel, setSaveLabel] = useState('Saved')
 
-  const activeChapter = findChapterForScene(state.universe, state.activeSceneId)
-  const activeScene = activeChapter?.scenes.find((sc) => sc.id === state.activeSceneId)
+  const activeChapter = findChapter(state.universe, state.activeChapterId)
 
-  const activeSceneIdRef = useRef(state.activeSceneId)
+  const activeChapterIdRef = useRef(state.activeChapterId)
   useEffect(() => {
-    activeSceneIdRef.current = state.activeSceneId
-  }, [state.activeSceneId])
+    activeChapterIdRef.current = state.activeChapterId
+  }, [state.activeChapterId])
 
   const editor = useEditor({
     extensions: [StarterKit, CanonMention],
-    content: activeScene?.contentHtml ?? '',
+    content: activeChapter?.contentHtml ?? '',
     editorProps: {
       attributes: {
         class: 'prose-canvas',
@@ -87,8 +86,8 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
     onUpdate: ({ editor: ed }) => {
       setSaveLabel('Saving…')
       dispatch({
-        type: 'UPDATE_SCENE_CONTENT',
-        sceneId: activeSceneIdRef.current,
+        type: 'UPDATE_CHAPTER_CONTENT',
+        chapterId: activeChapterIdRef.current,
         contentHtml: ed.getHTML(),
       })
       window.setTimeout(() => setSaveLabel('Saved'), 250)
@@ -97,11 +96,11 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
 
   // Sync editor when Continuity Guardian applies a diff externally
   useEffect(() => {
-    if (!editor || !activeScene) return
-    if (editor.getHTML() !== activeScene.contentHtml) {
-      editor.commands.setContent(activeScene.contentHtml, { emitUpdate: false })
+    if (!editor || !activeChapter) return
+    if (editor.getHTML() !== activeChapter.contentHtml) {
+      editor.commands.setContent(activeChapter.contentHtml, { emitUpdate: false })
     }
-  }, [editor, activeScene])
+  }, [editor, activeChapter])
 
   // Locate & select a snippet when triggered from Continuity Guardian
   useEffect(() => {
@@ -151,7 +150,7 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
   }
 
   const handleApplyCapture = () => {
-    if (!editor || !activeScene) return
+    if (!editor || !activeChapter) return
 
     if (captureMode === 'existing') {
       const entity = state.universe.entities.find((e) => e.id === existingEntityId)
@@ -161,7 +160,7 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
         .focus()
         .setMark('canonMention', { entityId: entity.id, entityType: entity.type })
         .run()
-      dispatch({ type: 'LINK_ENTITY_TO_SCENE', sceneId: activeScene.id, entityId: entity.id })
+      dispatch({ type: 'LINK_ENTITY_TO_CHAPTER', chapterId: activeChapter.id, entityId: entity.id })
     } else {
       const { from, to } = editor.state.selection
       const fallbackText = editor.state.doc.textBetween(from, to, ' ').trim()
@@ -173,39 +172,39 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
         type: newType,
         summary:
           newSummary.trim() ||
-          `Captured inline from ${activeChapter ? `Chapter ${activeChapter.number}` : 'manuscript'}.`,
+          `Captured inline from Chapter ${activeChapter.number}.`,
         statusBadge: 'Captured Inline',
-        establishedIn: activeChapter ? `Chapter ${activeChapter.number}` : 'Draft',
+        establishedIn: `Chapter ${activeChapter.number}`,
       }
       editor
         .chain()
         .focus()
         .setMark('canonMention', { entityId: newEntity.id, entityType: newEntity.type })
         .run()
-      dispatch({ type: 'CREATE_AND_LINK_ENTITY', sceneId: activeScene.id, entity: newEntity })
+      dispatch({ type: 'CREATE_AND_LINK_ENTITY', chapterId: activeChapter.id, entity: newEntity })
     }
 
     setCaptureOpen(false)
   }
 
-  if (!activeScene) {
+  if (!activeChapter) {
     return (
       <main className="flex flex-1 items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-muted)]">
-        Select a scene from the left sidebar to begin writing.
+        Select a chapter from the left sidebar to begin writing.
       </main>
     )
   }
 
-  const wordCount = countWordsFromHtml(activeScene.contentHtml)
+  const wordCount = countWordsFromHtml(activeChapter.contentHtml)
 
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--bg-canvas)]">
       <div className="mx-auto flex w-full max-w-[68ch] flex-1 flex-col px-8 py-10">
-        {/* Scene Header */}
+        {/* Chapter Header */}
         <div className="mb-7 border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span className="font-medium tracking-wide uppercase">
-              Chapter {activeChapter?.number} · {activeChapter?.title}
+              Chapter {activeChapter.number}
             </span>
             <div className="flex items-center gap-3">
               <span>{wordCount} words</span>
@@ -214,9 +213,11 @@ export function StoryEditorCanvas({ onInspectEntity }: StoryEditorCanvasProps) {
             </div>
           </div>
           <h1 className="font-prose mt-1.5 text-3xl font-medium tracking-tight text-[var(--text-primary)]">
-            {activeScene.title}
+            {activeChapter.title}
           </h1>
-          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">{activeScene.summary}</p>
+          {activeChapter.summary && (
+            <p className="mt-1.5 text-xs text-[var(--text-secondary)]">{activeChapter.summary}</p>
+          )}
         </div>
 
         {/* Highlight Banner when located from Continuity Guardian */}

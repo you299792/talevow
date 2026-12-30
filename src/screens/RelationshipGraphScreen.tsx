@@ -354,10 +354,8 @@ export function RelationshipGraphScreen() {
 
   const appearances = useMemo(() => {
     if (!selectedEntity) return []
-    return getAllChapters(state.universe).flatMap((ch) =>
-      ch.scenes
-        .filter((sc) => sc.linkedEntityIds.includes(selectedEntity.id))
-        .map((sc) => ({ chapterNumber: ch.number, scene: sc })),
+    return getAllChapters(state.universe).filter((ch) =>
+      ch.linkedEntityIds.includes(selectedEntity.id),
     )
   }, [state.universe, selectedEntity])
 
@@ -741,13 +739,13 @@ export function RelationshipGraphScreen() {
                       type="button"
                       onClick={() =>
                         dispatch({
-                          type: 'OPEN_SCENE_IN_STORY',
-                          sceneId: appearances[0].scene.id,
+                          type: 'OPEN_CHAPTER_IN_STORY',
+                          chapterId: appearances[0].id,
                         })
                       }
                       className="text-xs font-medium text-[var(--accent)] hover:underline"
                     >
-                      Jump to Ch. {appearances[0].chapterNumber}
+                      Jump to Ch. {appearances[0].number}
                     </button>
                   )}
                 </div>

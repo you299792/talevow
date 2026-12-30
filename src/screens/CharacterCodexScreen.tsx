@@ -67,10 +67,8 @@ export function CharacterCodexScreen() {
 
   const appearances = useMemo(() => {
     if (!activeCharacter) return []
-    return getAllChapters(state.universe).flatMap((ch) =>
-      ch.scenes
-        .filter((sc) => sc.linkedEntityIds.includes(activeCharacter.id))
-        .map((sc) => ({ chapter: ch, scene: sc })),
+    return getAllChapters(state.universe).filter((ch) =>
+      ch.linkedEntityIds.includes(activeCharacter.id),
     )
   }, [state.universe, activeCharacter])
 
@@ -384,8 +382,8 @@ export function CharacterCodexScreen() {
                   type="button"
                   onClick={() =>
                     dispatch({
-                      type: 'OPEN_SCENE_IN_STORY',
-                      sceneId: openCharacterFindings[0].sceneId,
+                      type: 'OPEN_CHAPTER_IN_STORY',
+                      chapterId: openCharacterFindings[0].chapterId,
                     })
                   }
                   className="inline-flex items-center gap-1 rounded-md bg-[var(--warn)] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
@@ -494,16 +492,16 @@ export function CharacterCodexScreen() {
               </h2>
               {appearances.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">
-                  Not yet linked to any manuscript scenes.
+                  Not yet linked to any manuscript chapters.
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {appearances.map(({ chapter, scene }) => (
+                  {appearances.map((chapter) => (
                     <button
-                      key={scene.id}
+                      key={chapter.id}
                       type="button"
                       onClick={() =>
-                        dispatch({ type: 'OPEN_SCENE_IN_STORY', sceneId: scene.id })
+                        dispatch({ type: 'OPEN_CHAPTER_IN_STORY', chapterId: chapter.id })
                       }
                       className="flex w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--accent)]"
                     >
@@ -511,16 +509,16 @@ export function CharacterCodexScreen() {
                         <div className="flex items-center gap-2">
                           <BookOpen className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                           <span className="text-xs font-semibold text-[var(--text-primary)]">
-                            Ch. {chapter.number}: {scene.title}
+                            Ch. {chapter.number}: {chapter.title}
                           </span>
                         </div>
                         <p className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
-                          {scene.summary}
+                          {chapter.summary}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2 pl-3">
                         <span className="text-[10px] text-[var(--text-muted)]">
-                          {countWordsFromHtml(scene.contentHtml)} words
+                          {countWordsFromHtml(chapter.contentHtml)} words
                         </span>
                         <ArrowUpRight className="h-3.5 w-3.5 text-[var(--accent)]" />
                       </div>

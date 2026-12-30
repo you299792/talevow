@@ -6,7 +6,7 @@ export type CharacterStatus = 'alive' | 'deceased' | 'missing'
 
 export type RelationshipVisibility = 'public' | 'secret'
 
-export type SceneStatus = 'draft' | 'revised' | 'flagged'
+export type ChapterStatus = 'draft' | 'revised' | 'flagged'
 
 export type FindingStatus = 'open' | 'accepted' | 'dismissed' | 'intentional'
 
@@ -32,7 +32,7 @@ export interface CanonRelationship {
 
 export interface ContinuityFinding {
   id: string
-  sceneId: string
+  chapterId: string
   category: string
   severity: 'high' | 'medium'
   title: string
@@ -43,21 +43,14 @@ export interface ContinuityFinding {
   status: FindingStatus
 }
 
-export interface Scene {
-  id: string
-  chapterId: string
-  title: string
-  summary: string
-  status: SceneStatus
-  contentHtml: string
-  linkedEntityIds: string[]
-}
-
 export interface Chapter {
   id: string
   number: number
   title: string
-  scenes: Scene[]
+  summary: string
+  status: ChapterStatus
+  contentHtml: string
+  linkedEntityIds: string[]
 }
 
 export interface Volume {

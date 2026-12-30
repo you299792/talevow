@@ -12,7 +12,7 @@ import type {
 export interface StudioState {
   universe: Universe
   activeModule: NavModule
-  activeSceneId: string
+  activeChapterId: string
   codexEntityId: string | null
   selectedEntityId: string | null
   highlightedSnippet: string | null
@@ -21,21 +21,18 @@ export interface StudioState {
 export type StudioAction =
   | { type: 'SET_MODULE'; module: NavModule }
   | { type: 'OPEN_IN_CODEX'; entityId: string }
-  | { type: 'OPEN_SCENE_IN_STORY'; sceneId: string }
-  | { type: 'SELECT_SCENE'; sceneId: string }
-  | { type: 'UPDATE_SCENE_CONTENT'; sceneId: string; contentHtml: string }
-  | { type: 'LINK_ENTITY_TO_SCENE'; sceneId: string; entityId: string }
-  | { type: 'CREATE_AND_LINK_ENTITY'; sceneId: string; entity: CanonEntity }
+  | { type: 'OPEN_CHAPTER_IN_STORY'; chapterId: string }
+  | { type: 'SELECT_CHAPTER'; chapterId: string }
+  | { type: 'UPDATE_CHAPTER_CONTENT'; chapterId: string; contentHtml: string }
+  | { type: 'LINK_ENTITY_TO_CHAPTER'; chapterId: string; entityId: string }
+  | { type: 'CREATE_AND_LINK_ENTITY'; chapterId: string; entity: CanonEntity }
   | { type: 'CREATE_CHARACTER'; entity: CanonEntity }
   | { type: 'CREATE_VOLUME'; title?: string }
   | { type: 'CREATE_CHAPTER'; volumeId: string; title?: string }
-  | { type: 'CREATE_SCENE'; chapterId: string; title?: string }
   | { type: 'RENAME_VOLUME'; volumeId: string; title: string }
   | { type: 'RENAME_CHAPTER'; chapterId: string; title: string }
-  | { type: 'RENAME_SCENE'; sceneId: string; title: string }
   | { type: 'DELETE_VOLUME'; volumeId: string }
   | { type: 'DELETE_CHAPTER'; chapterId: string }
-  | { type: 'DELETE_SCENE'; sceneId: string }
   | { type: 'CREATE_RELATIONSHIP'; relationship: CanonRelationship }
   | {
       type: 'UPDATE_RELATIONSHIP'

@@ -25,7 +25,7 @@ export function StoryStudioScreen({
       {leftOpen && <ManuscriptTree />}
 
       <StoryEditorCanvas
-        key={state.activeSceneId}
+        key={state.activeChapterId}
         onInspectEntity={(entityId) => {
           dispatch({ type: 'SELECT_ENTITY', entityId })
           setRightTab('canon')

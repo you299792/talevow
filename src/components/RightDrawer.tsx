@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { useStudio } from '../context/studioStore'
 import type { CanonEntity, ContinuityFinding, EntityType } from '../types/studio'
-import { findChapterForScene } from '../utils/chapters'
+import { findChapter } from '../utils/chapters'
 
 export type RightTab = 'canon' | 'guardian'
 
@@ -40,18 +40,17 @@ const RESOLUTION_BADGE: Record<Exclude<ContinuityFinding['status'], 'open'>, str
 export function RightDrawer({ rightTab, setRightTab }: RightDrawerProps) {
   const { state, dispatch } = useStudio()
 
-  const activeChapter = findChapterForScene(state.universe, state.activeSceneId)
-  const activeScene = activeChapter?.scenes.find((sc) => sc.id === state.activeSceneId)
+  const activeChapter = findChapter(state.universe, state.activeChapterId)
 
-  const sceneEntities: CanonEntity[] = activeScene
-    ? state.universe.entities.filter((e) => activeScene.linkedEntityIds.includes(e.id))
+  const chapterEntities: CanonEntity[] = activeChapter
+    ? state.universe.entities.filter((e) => activeChapter.linkedEntityIds.includes(e.id))
     : []
 
-  const sceneFindings = state.universe.findings.filter(
-    (f) => f.sceneId === state.activeSceneId,
+  const chapterFindings = state.universe.findings.filter(
+    (f) => f.chapterId === state.activeChapterId,
   )
-  const openFindings = sceneFindings.filter((f) => f.status === 'open')
-  const resolvedFindings = sceneFindings.filter((f) => f.status !== 'open')
+  const openFindings = chapterFindings.filter((f) => f.status === 'open')
+  const resolvedFindings = chapterFindings.filter((f) => f.status !== 'open')
 
   return (
     <aside className="flex w-96 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
@@ -67,7 +66,7 @@ export function RightDrawer({ rightTab, setRightTab }: RightDrawerProps) {
           }`}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          <span>Scene Canon ({sceneEntities.length})</span>
+          <span>Chapter Canon ({chapterEntities.length})</span>
         </button>
         <button
           type="button"
@@ -86,14 +85,14 @@ export function RightDrawer({ rightTab, setRightTab }: RightDrawerProps) {
       {/* Drawer Body */}
       <div className="flex-1 space-y-4 overflow-y-auto p-3">
         {rightTab === 'canon' ? (
-          sceneEntities.length === 0 ? (
+          chapterEntities.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">
-              No canon entities linked to this scene yet. Highlight any phrase in the editor to
+              No canon entities linked to this chapter yet. Highlight any phrase in the editor to
               capture one.
             </div>
           ) : (
             GROUP_META.map((group) => {
-              const items = sceneEntities.filter((e) => e.type === group.type)
+              const items = chapterEntities.filter((e) => e.type === group.type)
               if (items.length === 0) return null
               const Icon = group.icon
 
@@ -156,7 +155,7 @@ export function RightDrawer({ rightTab, setRightTab }: RightDrawerProps) {
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] p-5 text-center">
                 <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 <p className="text-xs font-medium text-[var(--text-primary)]">
-                  No continuity issues in this scene
+                  No continuity issues in this chapter
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)]">
                   All character states, timelines, and world rules align with established canon.

@@ -1,10 +1,10 @@
 import { useEffect, useReducer, type ReactNode } from 'react'
 import { SEED_UNIVERSE } from '../data/seedUniverse'
 import type {
+  Chapter,
+  ChapterStatus,
   CharacterStatus,
   ContinuityFinding,
-  Scene,
-  SceneStatus,
   Universe,
   Volume,
 } from '../types/studio'
@@ -19,25 +19,97 @@ function toRoman(n: number): string {
   return ROMAN[n - 1] ?? String(n)
 }
 
-/** Migrate an older persisted universe (flat chapters) into a single volume. */
+/** Migrate an older persisted universe (scenes or flat chapters) into volumes/chapters. */
 function migrateUniverse(raw: unknown): Universe {
-  const u = raw as Partial<Universe> & { chapters?: unknown[] }
-  if (Array.isArray(u.volumes)) return u as Universe
-  const legacyChapters = Array.isArray(u.chapters) ? u.chapters : []
-  const volume: Volume = {
-    id: 'vol-1',
-    number: 1,
-    title: 'Volume I',
-    chapters: legacyChapters as Volume['chapters'],
+  const u = raw as Partial<Universe> & {
+    chapters?: unknown[]
+    volumes?: Array<Volume & { chapters?: unknown[] }>
   }
+
+  const rawVolumes = Array.isArray(u.volumes)
+    ? u.volumes
+    : [
+        {
+          id: 'vol-1',
+          number: 1,
+          title: 'Volume I',
+          chapters: Array.isArray(u.chapters) ? u.chapters : [],
+        },
+      ]
+
+  const volumes: Volume[] = rawVolumes.map((vol, vIdx) => ({
+    id: vol.id ?? `vol-${vIdx + 1}`,
+    number: vol.number ?? vIdx + 1,
+    title: vol.title ?? `Volume ${toRoman(vIdx + 1)}`,
+    chapters: (Array.isArray(vol.chapters) ? vol.chapters : []).map((rawCh, cIdx) => {
+      const ch = rawCh as Chapter & { scenes?: unknown[] }
+      if (Array.isArray(ch.scenes) && !ch.contentHtml) {
+        // Legacy scene-based chapter: merge every scene into one chapter body.
+        const scenes = ch.scenes as Array<{
+          title?: string
+          summary?: string
+          status?: ChapterStatus
+          contentHtml?: string
+          linkedEntityIds?: string[]
+        }>
+        const hasFlagged = scenes.some((sc) => sc.status === 'flagged')
+        return {
+          id: ch.id,
+          number: ch.number ?? cIdx + 1,
+          title: ch.title,
+          summary: scenes
+            .map((sc) => sc.summary)
+            .filter(Boolean)
+            .join(' '),
+          status: hasFlagged ? 'flagged' : scenes.some((sc) => sc.status === 'revised') ? 'revised' : 'draft',
+          contentHtml: scenes.map((sc) => sc.contentHtml ?? '').filter(Boolean).join(''),
+          linkedEntityIds: Array.from(
+            new Set(scenes.flatMap((sc) => sc.linkedEntityIds ?? [])),
+          ),
+        }
+      }
+      return {
+        id: ch.id,
+        number: ch.number ?? cIdx + 1,
+        title: ch.title,
+        summary: ch.summary ?? '',
+        status: ch.status ?? 'draft',
+        contentHtml: ch.contentHtml ?? '<p></p>',
+        linkedEntityIds: ch.linkedEntityIds ?? [],
+      }
+    }),
+  }))
+
+  // Remap scene-keyed findings onto their owning chapter.
+  const sceneToChapter = new Map<string, string>()
+  const rawChapters = Array.isArray(u.volumes)
+    ? u.volumes.flatMap((vol) => (Array.isArray(vol.chapters) ? vol.chapters : []))
+    : Array.isArray(u.chapters)
+      ? u.chapters
+      : []
+  for (const rawCh of rawChapters) {
+    const ch = rawCh as Chapter & { scenes?: Array<{ id: string }> }
+    if (Array.isArray(ch.scenes)) {
+      for (const sc of ch.scenes) sceneToChapter.set(sc.id, ch.id)
+    }
+  }
+
+  const rawFindings = ((u.findings as Array<ContinuityFinding & { sceneId?: string }>) ?? [])
+  const findings = rawFindings.map((f) => {
+    if (f.chapterId) return f
+    const chapterId = f.sceneId ? sceneToChapter.get(f.sceneId) : undefined
+    const { sceneId: _legacySceneId, ...rest } = f
+    return { ...rest, chapterId: chapterId ?? '' } as ContinuityFinding
+  })
+
   return {
     id: u.id ?? 'uni-ashen-crown',
     title: u.title ?? 'Untitled Universe',
     genre: u.genre ?? 'Fantasy',
-    volumes: [volume],
+    volumes,
     entities: (u.entities as Universe['entities']) ?? [],
     relationships: (u.relationships as Universe['relationships']) ?? [],
-    findings: (u.findings as Universe['findings']) ?? [],
+    findings,
   }
 }
 
@@ -64,10 +136,10 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${idCounter}`
 }
 
-function makeScene(id: string, chapterId: string, title: string): Scene {
+function makeChapter(id: string, number: number, title: string): Chapter {
   return {
     id,
-    chapterId,
+    number,
     title,
     summary: '',
     status: 'draft',
@@ -77,16 +149,17 @@ function makeScene(id: string, chapterId: string, title: string): Scene {
 }
 
 /** Map every chapter across every volume, preserving volume structure. */
-function mapVolumes(volumes: Volume[], fn: (ch: Volume['chapters'][number]) => Volume['chapters'][number]): Volume[] {
+function mapVolumes(
+  volumes: Volume[],
+  fn: (ch: Chapter) => Chapter,
+): Volume[] {
   return volumes.map((vol) => ({ ...vol, chapters: vol.chapters.map(fn) }))
 }
 
-/** Return the id of the first scene in the manuscript, or null if empty. */
-function firstSceneId(universe: Universe): string | null {
+/** Return the id of the first chapter in the manuscript, or null if empty. */
+function firstChapterId(universe: Universe): string | null {
   for (const vol of universe.volumes) {
-    for (const ch of vol.chapters) {
-      if (ch.scenes.length > 0) return ch.scenes[0].id
-    }
+    if (vol.chapters.length > 0) return vol.chapters[0].id
   }
   return null
 }
@@ -108,7 +181,7 @@ function getInitialState(): StudioState {
   const defaultState: StudioState = {
     universe: SEED_UNIVERSE,
     activeModule: 'story',
-    activeSceneId: 'sc-12-1',
+    activeChapterId: 'ch-12',
     codexEntityId: 'ent-marek',
     selectedEntityId: null,
     highlightedSnippet: null,
@@ -117,13 +190,18 @@ function getInitialState(): StudioState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return defaultState
-    const parsed = JSON.parse(raw) as Partial<StudioState>
+    const parsed = JSON.parse(raw) as Partial<StudioState> & { activeSceneId?: string }
     const universe = parsed.universe ? migrateUniverse(parsed.universe) : undefined
-    if (universe && parsed.activeSceneId && Array.isArray(universe.relationships)) {
+    if (universe && Array.isArray(universe.relationships)) {
+      const chapterId =
+        (parsed.activeChapterId && getAllChapters(universe).some((c) => c.id === parsed.activeChapterId)
+          ? parsed.activeChapterId
+          : null) ?? firstChapterId(universe)
+      if (!chapterId) return defaultState
       return {
         universe,
         activeModule: parsed.activeModule ?? 'story',
-        activeSceneId: parsed.activeSceneId,
+        activeChapterId: chapterId,
         codexEntityId: parsed.codexEntityId ?? 'ent-marek',
         selectedEntityId: null,
         highlightedSnippet: null,
@@ -148,48 +226,42 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
         codexEntityId: action.entityId,
       }
 
-    case 'OPEN_SCENE_IN_STORY':
+    case 'OPEN_CHAPTER_IN_STORY':
       return {
         ...state,
         activeModule: 'story',
-        activeSceneId: action.sceneId,
+        activeChapterId: action.chapterId,
         selectedEntityId: null,
         highlightedSnippet: null,
       }
 
-    case 'SELECT_SCENE':
+    case 'SELECT_CHAPTER':
       return {
         ...state,
-        activeSceneId: action.sceneId,
+        activeChapterId: action.chapterId,
         selectedEntityId: null,
         highlightedSnippet: null,
       }
 
-    case 'UPDATE_SCENE_CONTENT': {
-      const volumes = mapVolumes(state.universe.volumes, (ch) => ({
-        ...ch,
-        scenes: ch.scenes.map((sc) =>
-          sc.id === action.sceneId ? { ...sc, contentHtml: action.contentHtml } : sc,
-        ),
-      }))
+    case 'UPDATE_CHAPTER_CONTENT': {
+      const volumes = mapVolumes(state.universe.volumes, (ch) =>
+        ch.id === action.chapterId ? { ...ch, contentHtml: action.contentHtml } : ch,
+      )
       return {
         ...state,
         universe: { ...state.universe, volumes },
       }
     }
 
-    case 'LINK_ENTITY_TO_SCENE': {
-      const volumes = mapVolumes(state.universe.volumes, (ch) => ({
-        ...ch,
-        scenes: ch.scenes.map((sc) => {
-          if (sc.id !== action.sceneId) return sc
-          if (sc.linkedEntityIds.includes(action.entityId)) return sc
-          return {
-            ...sc,
-            linkedEntityIds: [...sc.linkedEntityIds, action.entityId],
-          }
-        }),
-      }))
+    case 'LINK_ENTITY_TO_CHAPTER': {
+      const volumes = mapVolumes(state.universe.volumes, (ch) => {
+        if (ch.id !== action.chapterId) return ch
+        if (ch.linkedEntityIds.includes(action.entityId)) return ch
+        return {
+          ...ch,
+          linkedEntityIds: [...ch.linkedEntityIds, action.entityId],
+        }
+      })
       return {
         ...state,
         universe: { ...state.universe, volumes },
@@ -198,17 +270,14 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
 
     case 'CREATE_AND_LINK_ENTITY': {
       const entities = [...state.universe.entities, action.entity]
-      const volumes = mapVolumes(state.universe.volumes, (ch) => ({
-        ...ch,
-        scenes: ch.scenes.map((sc) =>
-          sc.id === action.sceneId
-            ? {
-                ...sc,
-                linkedEntityIds: [...sc.linkedEntityIds, action.entity.id],
-              }
-            : sc,
-        ),
-      }))
+      const volumes = mapVolumes(state.universe.volumes, (ch) =>
+        ch.id === action.chapterId
+          ? {
+              ...ch,
+              linkedEntityIds: [...ch.linkedEntityIds, action.entity.id],
+            }
+          : ch,
+      )
       return {
         ...state,
         universe: { ...state.universe, entities, volumes },
@@ -245,8 +314,6 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
 
     case 'CREATE_CHAPTER': {
       const chapterId = makeId('ch')
-      const sceneId = makeId('sc')
-      const scene = makeScene(sceneId, chapterId, 'Scene 1')
       const globalNumber = getAllChapters(state.universe).length + 1
       const volumes = state.universe.volumes.map((vol) => {
         if (vol.id !== action.volumeId) return vol
@@ -254,44 +321,18 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
           ...vol,
           chapters: [
             ...vol.chapters,
-            {
-              id: chapterId,
-              number: vol.chapters.length + 1,
-              title: action.title?.trim() || `Chapter ${globalNumber}`,
-              scenes: [scene],
-            },
+            makeChapter(
+              chapterId,
+              vol.chapters.length + 1,
+              action.title?.trim() || `Chapter ${globalNumber}`,
+            ),
           ],
         }
       })
       return {
         ...state,
         universe: renumber({ ...state.universe, volumes }),
-        activeSceneId: sceneId,
-        selectedEntityId: null,
-        highlightedSnippet: null,
-      }
-    }
-
-    case 'CREATE_SCENE': {
-      const sceneId = makeId('sc')
-      const volumes = state.universe.volumes.map((vol) => ({
-        ...vol,
-        chapters: vol.chapters.map((ch) => {
-          if (ch.id !== action.chapterId) return ch
-          const nextNumber = ch.scenes.length + 1
-          return {
-            ...ch,
-            scenes: [
-              ...ch.scenes,
-              makeScene(sceneId, ch.id, action.title?.trim() || `Scene ${nextNumber}`),
-            ],
-          }
-        }),
-      }))
-      return {
-        ...state,
-        universe: renumber({ ...state.universe, volumes }),
-        activeSceneId: sceneId,
+        activeChapterId: chapterId,
         selectedEntityId: null,
         highlightedSnippet: null,
       }
@@ -322,35 +363,20 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
         },
       }
 
-    case 'RENAME_SCENE':
-      return {
-        ...state,
-        universe: {
-          ...state.universe,
-          volumes: state.universe.volumes.map((vol) => ({
-            ...vol,
-            chapters: vol.chapters.map((ch) => ({
-              ...ch,
-              scenes: ch.scenes.map((sc) =>
-                sc.id === action.sceneId ? { ...sc, title: action.title } : sc,
-              ),
-            })),
-          })),
-        },
-      }
-
     case 'DELETE_VOLUME': {
       const volumes = state.universe.volumes.filter((vol) => vol.id !== action.volumeId)
       if (volumes.length === 0) return state
-      const removedSceneIds = state.universe.volumes
+      const removedChapterIds = state.universe.volumes
         .filter((vol) => vol.id === action.volumeId)
-        .flatMap((vol) => vol.chapters.flatMap((ch) => ch.scenes.map((sc) => sc.id)))
+        .flatMap((vol) => vol.chapters.map((ch) => ch.id))
       const nextUniverse = renumber({ ...state.universe, volumes })
-      const stillActive = !removedSceneIds.includes(state.activeSceneId)
+      const stillActive = !removedChapterIds.includes(state.activeChapterId)
       return {
         ...state,
         universe: nextUniverse,
-        activeSceneId: stillActive ? state.activeSceneId : firstSceneId(nextUniverse) ?? state.activeSceneId,
+        activeChapterId: stillActive
+          ? state.activeChapterId
+          : firstChapterId(nextUniverse) ?? state.activeChapterId,
       }
     }
 
@@ -363,30 +389,14 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
         ...vol,
         chapters: vol.chapters.filter((ch) => ch.id !== action.chapterId),
       }))
-      const removedSceneIds = removedChapter.scenes.map((sc) => sc.id)
       const nextUniverse = renumber({ ...state.universe, volumes })
-      const stillActive = !removedSceneIds.includes(state.activeSceneId)
+      const stillActive = state.activeChapterId !== action.chapterId
       return {
         ...state,
         universe: nextUniverse,
-        activeSceneId: stillActive ? state.activeSceneId : firstSceneId(nextUniverse) ?? state.activeSceneId,
-      }
-    }
-
-    case 'DELETE_SCENE': {
-      const volumes = state.universe.volumes.map((vol) => ({
-        ...vol,
-        chapters: vol.chapters.map((ch) => ({
-          ...ch,
-          scenes: ch.scenes.filter((sc) => sc.id !== action.sceneId),
-        })),
-      }))
-      const nextUniverse = renumber({ ...state.universe, volumes })
-      const stillActive = state.activeSceneId !== action.sceneId
-      return {
-        ...state,
-        universe: nextUniverse,
-        activeSceneId: stillActive ? state.activeSceneId : firstSceneId(nextUniverse) ?? state.activeSceneId,
+        activeChapterId: stillActive
+          ? state.activeChapterId
+          : firstChapterId(nextUniverse) ?? state.activeChapterId,
       }
     }
 
@@ -434,24 +444,21 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
         f.id === action.findingId ? { ...f, status: action.resolution } : f,
       )
 
-      const volumes = mapVolumes(state.universe.volumes, (ch) => ({
-        ...ch,
-        scenes: ch.scenes.map((sc) => {
-          if (sc.id !== target.sceneId) return sc
-          const updatedHtml =
-            action.resolution === 'accepted'
-              ? sc.contentHtml.replace(target.targetSnippet, target.proposedReplacement)
-              : sc.contentHtml
-          const hasRemainingOpen = findings.some(
-            (f) => f.sceneId === sc.id && f.status === 'open',
-          )
-          return {
-            ...sc,
-            contentHtml: updatedHtml,
-            status: hasRemainingOpen ? 'flagged' : 'revised',
-          }
-        }),
-      }))
+      const volumes = mapVolumes(state.universe.volumes, (ch) => {
+        if (ch.id !== target.chapterId) return ch
+        const updatedHtml =
+          action.resolution === 'accepted'
+            ? ch.contentHtml.replace(target.targetSnippet, target.proposedReplacement)
+            : ch.contentHtml
+        const hasRemainingOpen = findings.some(
+          (f) => f.chapterId === ch.id && f.status === 'open',
+        )
+        return {
+          ...ch,
+          contentHtml: updatedHtml,
+          status: hasRemainingOpen ? 'flagged' : 'revised',
+        }
+      })
 
       return {
         ...state,
@@ -479,50 +486,43 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
 
       if (action.status === 'deceased') {
         const addedFindings: ContinuityFinding[] = []
-        for (const vol of state.universe.volumes) {
-          for (const ch of vol.chapters) {
-            for (const sc of ch.scenes) {
-              const isLinked = sc.linkedEntityIds.includes(action.entityId)
-              if (!isLinked) continue
+        for (const ch of getAllChapters(state.universe)) {
+          const isLinked = ch.linkedEntityIds.includes(action.entityId)
+          if (!isLinked) continue
 
-              const alreadyFlaggedForEntity = findings.some(
-                (f) =>
-                  f.sceneId === sc.id &&
-                  f.status === 'open' &&
-                  f.title.toLowerCase().includes(targetEntity.name.toLowerCase()),
-              )
-              if (alreadyFlaggedForEntity) continue
+          const alreadyFlaggedForEntity = findings.some(
+            (f) =>
+              f.chapterId === ch.id &&
+              f.status === 'open' &&
+              f.title.toLowerCase().includes(targetEntity.name.toLowerCase()),
+          )
+          if (alreadyFlaggedForEntity) continue
 
-              const snippet = extractSentenceForName(sc.contentHtml, targetEntity.name)
-              addedFindings.push({
-                id: `${prefix}${sc.id}`,
-                sceneId: sc.id,
-                category: 'Character Continuity',
-                severity: 'high',
-                title: `${targetEntity.name} is marked Deceased, but appears in Chapter ${ch.number}`,
-                description: `Codex status for ${targetEntity.name} was updated to Deceased, yet they are still active in "${sc.title}".`,
-                citations: [`Codex · ${targetEntity.name}`, `Ch. ${ch.number} · Sc. 1`],
-                targetSnippet: snippet,
-                proposedReplacement: `[Revise ${targetEntity.name}'s appearance in Chapter ${ch.number} to reflect their death.]`,
-                status: 'open',
-              })
-            }
-          }
+          const snippet = extractSentenceForName(ch.contentHtml, targetEntity.name)
+          addedFindings.push({
+            id: `${prefix}${ch.id}`,
+            chapterId: ch.id,
+            category: 'Character Continuity',
+            severity: 'high',
+            title: `${targetEntity.name} is marked Deceased, but appears in Chapter ${ch.number}`,
+            description: `Codex status for ${targetEntity.name} was updated to Deceased, yet they are still active in "${ch.title}".`,
+            citations: [`Codex · ${targetEntity.name}`, `Ch. ${ch.number} · ${ch.title}`],
+            targetSnippet: snippet,
+            proposedReplacement: `[Revise ${targetEntity.name}'s appearance in Chapter ${ch.number} to reflect their death.]`,
+            status: 'open',
+          })
         }
         findings = [...addedFindings, ...findings]
       }
 
-      const volumes = mapVolumes(state.universe.volumes, (ch) => ({
-        ...ch,
-        scenes: ch.scenes.map((sc) => {
-          const hasOpen = findings.some((f) => f.sceneId === sc.id && f.status === 'open')
-          const nextStatus: SceneStatus = hasOpen ? 'flagged' : 'revised'
-          return {
-            ...sc,
-            status: nextStatus,
-          }
-        }),
-      }))
+      const volumes = mapVolumes(state.universe.volumes, (ch) => {
+        const hasOpen = findings.some((f) => f.chapterId === ch.id && f.status === 'open')
+        const nextStatus: ChapterStatus = hasOpen ? 'flagged' : 'revised'
+        return {
+          ...ch,
+          status: nextStatus,
+        }
+      })
 
       return {
         ...state,
@@ -541,7 +541,7 @@ function studioReducer(state: StudioState, action: StudioAction): StudioState {
       return {
         universe: SEED_UNIVERSE,
         activeModule: 'story',
-        activeSceneId: 'sc-12-1',
+        activeChapterId: 'ch-12',
         codexEntityId: 'ent-marek',
         selectedEntityId: null,
         highlightedSnippet: null,
@@ -558,13 +558,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         STORAGE_KEY,
         JSON.stringify({
           universe: state.universe,
-          activeSceneId: state.activeSceneId,
+          activeChapterId: state.activeChapterId,
         }),
       )
     } catch {
       // Ignore storage quota errors
     }
-  }, [state.universe, state.activeSceneId])
+  }, [state.universe, state.activeChapterId])
 
   return <StudioContext.Provider value={{ state, dispatch }}>{children}</StudioContext.Provider>
 }

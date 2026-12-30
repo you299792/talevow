@@ -147,66 +147,38 @@ export const SEED_UNIVERSE: Universe = {
           id: 'ch-1',
           number: 1,
           title: 'The Salt-Glass Compact',
-      scenes: [
-        {
-          id: 'sc-1-1',
-          chapterId: 'ch-1',
-          title: 'Oath on the Battlements',
           summary: 'Vaelen and Sera seal the Compact; the Ash-Tithe rule is established.',
           status: 'revised',
           linkedEntityIds: ['ent-vaelen', 'ent-sera', 'ent-highgate', 'ent-ash-tithe'],
           contentHtml: `<p>Wind scoured the basalt parapet of ${m('ent-highgate', 'location', 'Highgate Spire')}, carrying salt spray from the gorge below. ${m('ent-vaelen', 'character', 'Lord Vaelen')} rested both gauntleted hands on the ledger, his knuckles pale against the scarred leather.</p><p>"You know the price of the ${m('ent-ash-tithe', 'rule', 'Law of the Ash-Tithe')}," he said quietly. "Every spark you call burns a memory you cannot buy back."</p><p>${m('ent-sera', 'character', 'Sera Thorne')} dipped her quill into the iron gall. She had already lost the sound of her mother's voice to light the beacons last winter. "Then I will write fast enough to remember for both of us."</p>`,
         },
-      ],
-    },
         {
           id: 'ch-8',
           number: 2,
           title: 'The Fall of Highgate',
-      scenes: [
-        {
-          id: 'sc-8-1',
-          chapterId: 'ch-8',
-          title: 'The Eastern Span Breaks',
           summary: 'Vaelen holds the bridge and dies as the eastern span collapses.',
           status: 'revised',
           linkedEntityIds: ['ent-vaelen', 'ent-sera', 'ent-marek', 'ent-highgate'],
           contentHtml: `<p>The eastern span of ${m('ent-highgate', 'location', 'Highgate Spire')} groaned like a felled mast. ${m('ent-marek', 'character', 'Captain Marek')} dragged ${m('ent-sera', 'character', 'Sera Thorne')} backward through the smoke as the keystone split.</p><p>On the far side of the fracture, ${m('ent-vaelen', 'character', 'Lord Vaelen')} lowered his blade. He did not step back. When the basalt gave way, he fell into the white mist of the gorge without a sound, taking the seal of the Compact with him.</p><p>"He's gone," ${m('ent-marek', 'character', 'Captain Marek')} rasped, his hand locked on Sera's collar. "Do not look down."</p>`,
         },
-      ],
-    },
         {
           id: 'ch-10',
           number: 3,
           title: 'The Ember Vault',
-      scenes: [
-        {
-          id: 'sc-10-1',
-          chapterId: 'ch-10',
-          title: 'Beneath the Reliquaries',
           summary: 'Sera enters the Ember Vault and triggers two continuity warnings.',
           status: 'flagged',
           linkedEntityIds: ['ent-sera', 'ent-ember-vault', 'ent-ash-tithe', 'ent-glass-choir'],
           contentHtml: `<p>${m('ent-ember-vault', 'location', 'The Ember Vault')} smelled of cold tallow and crushed flint. ${m('ent-sera', 'character', 'Sera Thorne')} raised her palm and ignited a blue lantern-flame along her fingers, feeling her mind remain crystal clear and untouched by the effort.</p><p>She knelt beside the cracked reliquary. Only ${m('ent-glass-choir', 'character', 'The Glass Choir')} could have carved these cipher marks, she realized—the same blind scribes whose ledger she had studied since childhood.</p>`,
         },
-      ],
-    },
         {
           id: 'ch-12',
           number: 4,
           title: 'Ashes in the Council',
-      scenes: [
-        {
-          id: 'sc-12-1',
-          chapterId: 'ch-12',
-          title: 'The Lower Chamber Vote',
           summary: 'Council debate in the lower city; Vaelen speaks despite dying in Ch. 8.',
           status: 'flagged',
           linkedEntityIds: ['ent-vaelen', 'ent-sera', 'ent-marek'],
           contentHtml: `<p>Rain drummed against the shuttered vents of the lower chamber. ${m('ent-sera', 'character', 'Sera Thorne')} laid the scorched ledger between the councilors, waiting for someone to challenge its seal.</p><p>Across the table, Lord Vaelen leaned forward into the candlelight and spoke with steady authority: "We march at dawn, or the salt-gates fall before winter."</p><p>${m('ent-marek', 'character', 'Captain Marek')} stared at the map, his jaw tight, as the room fell silent.</p>`,
         },
-      ],
-    },
       ],
     },
     {
@@ -219,13 +191,13 @@ export const SEED_UNIVERSE: Universe = {
   findings: [
     {
       id: 'find-vaelen-alive',
-      sceneId: 'sc-12-1',
+      chapterId: 'ch-12',
       category: 'Character Continuity',
       severity: 'high',
       title: 'Vaelen died in Chapter 8, but speaks in Chapter 12',
       description:
         'Lord Vaelen was confirmed deceased during the collapse of Highgate Spire in Chapter 8 ("The Eastern Span Breaks"), yet he appears alive and speaks to the council here.',
-      citations: ['Ch. 8 · Sc. 1', 'Ch. 12 · Sc. 1'],
+      citations: ['Ch. 2 · The Fall of Highgate', 'Ch. 4 · Ashes in the Council'],
       targetSnippet:
         'Lord Vaelen leaned forward into the candlelight and spoke with steady authority: "We march at dawn, or the salt-gates fall before winter."',
       proposedReplacement:
@@ -234,13 +206,13 @@ export const SEED_UNIVERSE: Universe = {
     },
     {
       id: 'find-ash-tithe-cost',
-      sceneId: 'sc-10-1',
+      chapterId: 'ch-10',
       category: 'Magic Rule Violation',
       severity: 'high',
       title: 'Flame-binding cast without an Ash-Tithe memory cost',
       description:
         'Under the Law of the Ash-Tithe (Ch. 1), every flame-binding must consume a personal memory. Here, Sera ignites a flame while her mind remains "crystal clear and untouched."',
-      citations: ['Ch. 1 · Sc. 1', 'Ch. 10 · Sc. 1'],
+      citations: ['Ch. 1 · The Salt-Glass Compact', 'Ch. 3 · The Ember Vault'],
       targetSnippet:
         'feeling her mind remain crystal clear and untouched by the effort.',
       proposedReplacement:
@@ -249,13 +221,13 @@ export const SEED_UNIVERSE: Universe = {
     },
     {
       id: 'find-glass-choir-knowledge',
-      sceneId: 'sc-10-1',
+      chapterId: 'ch-10',
       category: 'Knowledge Inconsistency',
       severity: 'medium',
       title: 'Sera knows The Glass Choir before their Chapter 11 reveal',
       description:
         'Canon records state The Glass Choir is unknown to Sera until Chapter 11, yet she recognizes their cipher marks here in Chapter 10.',
-      citations: ['Codex · The Glass Choir', 'Ch. 10 · Sc. 1'],
+      citations: ['Codex · The Glass Choir', 'Ch. 3 · The Ember Vault'],
       targetSnippet:
         'Only The Glass Choir could have carved these cipher marks, she realized—the same blind scribes whose ledger she had studied since childhood.',
       proposedReplacement:
