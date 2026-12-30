@@ -29,7 +29,7 @@ const STATUS_STYLE: Record<CharacterStatus, { dot: string; label: string; pill: 
   },
 }
 
-export function CharacterCodexView() {
+export function CharacterCodexScreen() {
   const { state, dispatch } = useStudio()
   const [query, setQuery] = useState('')
 

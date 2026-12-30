@@ -10,14 +10,14 @@ import {
   RotateCcw,
   Sun,
 } from 'lucide-react'
-import { CharacterCodexView } from './components/CharacterCodexView'
-import { LeftSidebar } from './components/LeftSidebar'
-import { RelationshipGraphView } from './components/RelationshipGraphView'
-import { RightDrawer, type RightTab } from './components/RightDrawer'
-import { StoryEditorCanvas } from './components/StoryEditorCanvas'
+import { ModuleRail } from './components/ModuleRail'
+import { type RightTab } from './components/RightDrawer'
 import { TalevowLogo } from './components/TalevowLogo'
 import { StudioProvider } from './context/StudioContext'
 import { useStudio } from './context/studioStore'
+import { CharacterCodexScreen } from './screens/CharacterCodexScreen'
+import { RelationshipGraphScreen } from './screens/RelationshipGraphScreen'
+import { StoryStudioScreen } from './screens/StoryStudioScreen'
 
 function StudioWorkspace() {
   const { state, dispatch } = useStudio()
@@ -64,14 +64,20 @@ function StudioWorkspace() {
       {/* Top Editorial Bar */}
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLeftOpen((v) => !v)}
-            className="rounded-md p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-            title={leftOpen ? 'Collapse left sidebar' : 'Expand left sidebar'}
-          >
-            {leftOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-          </button>
+          {state.activeModule === 'story' && (
+            <button
+              type="button"
+              onClick={() => setLeftOpen((v) => !v)}
+              className="rounded-md p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              title={leftOpen ? 'Collapse manuscript tree' : 'Expand manuscript tree'}
+            >
+              {leftOpen ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+            </button>
+          )}
 
           <div className="flex items-center gap-2 pl-1">
             <TalevowLogo className="h-5 w-5 shrink-0 text-[var(--text-primary)]" />
@@ -102,24 +108,26 @@ function StudioWorkspace() {
             <span className="hidden sm:inline">Reset Demo</span>
           </button>
 
-          <button
-            type="button"
-            onClick={toggleFocusMode}
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-            title="Toggle Focus Mode (Ctrl+\)"
-          >
-            {isFocusMode ? (
-              <>
-                <Minimize2 className="h-3.5 w-3.5" />
-                <span>Exit Focus</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="h-3.5 w-3.5" />
-                <span>Focus</span>
-              </>
-            )}
-          </button>
+          {state.activeModule === 'story' && (
+            <button
+              type="button"
+              onClick={toggleFocusMode}
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              title="Toggle Focus Mode (Ctrl+\)"
+            >
+              {isFocusMode ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>Exit Focus</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>Focus</span>
+                </>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -130,38 +138,40 @@ function StudioWorkspace() {
             {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setRightOpen((v) => !v)}
-            className="rounded-md p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-            title={rightOpen ? 'Collapse contextual drawer' : 'Expand contextual drawer'}
-          >
-            {rightOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
-          </button>
+          {state.activeModule === 'story' && (
+            <button
+              type="button"
+              onClick={() => setRightOpen((v) => !v)}
+              className="rounded-md p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              title={rightOpen ? 'Collapse contextual drawer' : 'Expand contextual drawer'}
+            >
+              {rightOpen ? (
+                <PanelRightClose className="h-4 w-4" />
+              ) : (
+                <PanelRightOpen className="h-4 w-4" />
+              )}
+            </button>
+          )}
         </div>
       </header>
 
       {/* Main Workspace */}
       <div className="flex min-h-0 flex-1">
-        {(leftOpen || state.activeModule !== 'story') && <LeftSidebar />}
+        <ModuleRail />
 
         {state.activeModule === 'story' && (
-          <>
-            <StoryEditorCanvas
-              key={state.activeSceneId}
-              onInspectEntity={(entityId) => {
-                dispatch({ type: 'SELECT_ENTITY', entityId })
-                setRightTab('canon')
-                setRightOpen(true)
-              }}
-            />
-            {rightOpen && <RightDrawer rightTab={rightTab} setRightTab={setRightTab} />}
-          </>
+          <StoryStudioScreen
+            leftOpen={leftOpen}
+            rightOpen={rightOpen}
+            rightTab={rightTab}
+            setRightTab={setRightTab}
+            onOpenRightDrawer={() => setRightOpen(true)}
+          />
         )}
 
-        {state.activeModule === 'graph' && <RelationshipGraphView />}
+        {state.activeModule === 'graph' && <RelationshipGraphScreen />}
 
-        {state.activeModule === 'codex' && <CharacterCodexView />}
+        {state.activeModule === 'codex' && <CharacterCodexScreen />}
       </div>
     </div>
   )

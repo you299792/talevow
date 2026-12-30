@@ -82,7 +82,7 @@ function CanonNode({ data }: NodeProps<CanonFlowNode>) {
 
 const nodeTypes = { canon: CanonNode }
 
-export function RelationshipGraphView() {
+export function RelationshipGraphScreen() {
   const { state, dispatch } = useStudio()
   const [filter, setFilter] = useState<VisibilityFilter>('all')
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null)
