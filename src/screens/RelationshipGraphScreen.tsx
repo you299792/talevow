@@ -6,11 +6,12 @@ import {
   MarkerType,
   Position,
   ReactFlow,
+  useNodesState,
   type Connection,
   type Edge,
   type Node,
-  type NodeChange,
   type NodeProps,
+  type OnNodesChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
@@ -124,7 +125,6 @@ const nodeTypes = { canon: CanonNode }
 export function RelationshipGraphScreen() {
   const { state, dispatch } = useStudio()
   const [filter, setFilter] = useState<VisibilityFilter>('all')
-  const [positions, setPositions] = useState<PositionMap>(loadSavedPositions)
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null)
   const [selectedRelId, setSelectedRelId] = useState<string | null>(null)
 
@@ -142,14 +142,6 @@ export function RelationshipGraphScreen() {
   const [editVisibility, setEditVisibility] = useState<RelationshipVisibility>('public')
   const [editNotes, setEditNotes] = useState('')
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(POSITIONS_STORAGE_KEY, JSON.stringify(positions))
-    } catch {
-      // Ignore storage errors
-    }
-  }, [positions])
-
   const filteredRelationships = useMemo(() => {
     if (filter === 'all') return state.universe.relationships
     return state.universe.relationships.filter((r) => r.visibility === filter)
@@ -164,23 +156,49 @@ export function RelationshipGraphScreen() {
     return ids
   }, [filteredRelationships])
 
-  const nodes: CanonFlowNode[] = useMemo(
-    () =>
-      state.universe.entities.map((entity, idx) => {
+  const initialNodes: CanonFlowNode[] = useMemo(() => {
+    const saved = loadSavedPositions()
+    return state.universe.entities.map((entity, idx) => {
+      const fallbackPos = { x: 120 + (idx % 3) * 240, y: 80 + Math.floor(idx / 3) * 160 }
+      return {
+        id: entity.id,
+        type: 'canon',
+        position: saved[entity.id] ?? fallbackPos,
+        data: {
+          entity,
+          dimmed: false,
+          selected: false,
+        },
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const [nodes, setNodes] = useNodesState<CanonFlowNode>(initialNodes)
+
+  // Sync entity additions, filter dimming, and selection into React Flow nodes while preserving dragged positions
+  useEffect(() => {
+    const saved = loadSavedPositions()
+    setNodes((prev) => {
+      const prevMap = new Map(prev.map((n) => [n.id, n]))
+      return state.universe.entities.map((entity, idx) => {
+        const existing = prevMap.get(entity.id)
         const fallbackPos = { x: 120 + (idx % 3) * 240, y: 80 + Math.floor(idx / 3) * 160 }
         return {
-          id: entity.id,
-          type: 'canon',
-          position: positions[entity.id] ?? fallbackPos,
+          ...(existing ?? {
+            id: entity.id,
+            type: 'canon',
+            position: saved[entity.id] ?? fallbackPos,
+          }),
           data: {
             entity,
             dimmed: filter !== 'all' && !activeNodeIds.has(entity.id),
             selected: selectedEntityId === entity.id,
           },
         }
-      }),
-    [state.universe.entities, positions, filter, activeNodeIds, selectedEntityId],
-  )
+      })
+    })
+  }, [state.universe.entities, filter, activeNodeIds, selectedEntityId, setNodes])
 
   const edges: Edge[] = useMemo(
     () =>
@@ -216,21 +234,24 @@ export function RelationshipGraphScreen() {
     [filteredRelationships, selectedRelId],
   )
 
-  const onNodesChange = useCallback((changes: NodeChange<CanonFlowNode>[]) => {
-    const posChanges = changes.filter(
-      (c): c is Extract<NodeChange<CanonFlowNode>, { type: 'position' }> =>
-        c.type === 'position' && Boolean(c.position),
-    )
-    if (posChanges.length === 0) return
-
-    setPositions((prev) => {
-      const next = { ...prev }
-      for (const c of posChanges) {
-        if (c.position) next[c.id] = c.position
-      }
-      return next
-    })
-  }, [])
+  const onNodesChange: OnNodesChange<CanonFlowNode> = useCallback(
+    (changes) => {
+      setNodes((nds) => {
+        const updated = changes.applyTo(nds)
+        const nextPos: PositionMap = {}
+        for (const n of updated) {
+          nextPos[n.id] = n.position
+        }
+        try {
+          localStorage.setItem(POSITIONS_STORAGE_KEY, JSON.stringify(nextPos))
+        } catch {
+          // Ignore storage errors
+        }
+        return updated
+      })
+    },
+    [setNodes],
+  )
 
   const onConnect = useCallback((connection: Connection) => {
     if (!connection.source || !connection.target || connection.source === connection.target) {
@@ -345,7 +366,15 @@ export function RelationshipGraphScreen() {
             type="button"
             onClick={() => {
               localStorage.removeItem(POSITIONS_STORAGE_KEY)
-              setPositions(DEFAULT_POSITIONS)
+              setNodes((nds) =>
+                nds.map((n, idx) => ({
+                  ...n,
+                  position: DEFAULT_POSITIONS[n.id] ?? {
+                    x: 120 + (idx % 3) * 240,
+                    y: 80 + Math.floor(idx / 3) * 160,
+                  },
+                })),
+              )
             }}
             className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             title="Reset node layout"
