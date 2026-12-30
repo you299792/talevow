@@ -15,6 +15,7 @@ import { LeftSidebar } from './components/LeftSidebar'
 import { RelationshipGraphView } from './components/RelationshipGraphView'
 import { RightDrawer, type RightTab } from './components/RightDrawer'
 import { StoryEditorCanvas } from './components/StoryEditorCanvas'
+import { TalevowLogo } from './components/TalevowLogo'
 import { StudioProvider } from './context/StudioContext'
 import { useStudio } from './context/studioStore'
 
@@ -73,6 +74,7 @@ function StudioWorkspace() {
           </button>
 
           <div className="flex items-center gap-2 pl-1">
+            <TalevowLogo className="h-5 w-5 shrink-0 text-[var(--text-primary)]" />
             <span className="text-sm font-semibold tracking-tight">Talevow</span>
             <span className="text-xs text-[var(--text-muted)]">/</span>
             <span className="text-xs font-medium text-[var(--text-primary)]">
